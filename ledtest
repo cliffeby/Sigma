@@ -1,0 +1,25 @@
+import RPi.GPIO as GPIO
+import itertools
+import time
+
+PINS = [17, 27, 22, 23]  # J2 Pins 3, 5, 6, 9
+GPIO.setmode(GPIO.BCM)
+for p in PINS:
+    GPIO.setup(p, GPIO.OUT, initial=GPIO.LOW)
+
+# Shift 128 '1's on ALL possible clock/data/latch combinations at once
+try:
+    while True:
+        for data_pin, clk_pin, lat_pin, en_pin in itertools.permutations(PINS):
+            GPIO.output(en_pin, GPIO.HIGH)
+            GPIO.output(lat_pin, GPIO.LOW)
+            GPIO.output(data_pin, GPIO.HIGH)
+            for _ in range(128):
+                GPIO.output(clk_pin, GPIO.HIGH)
+                GPIO.output(clk_pin, GPIO.LOW)
+            GPIO.output(lat_pin, GPIO.HIGH)
+            GPIO.output(lat_pin, GPIO.LOW)
+            GPIO.output(en_pin, GPIO.LOW)
+            time.sleep(0.05)
+except KeyboardInterrupt:
+    GPIO.cleanup()

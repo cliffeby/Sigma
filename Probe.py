@@ -76,16 +76,17 @@ def pulse():
     name = input("Pulse which pin, A0 or A1 [A0]: ").strip().upper() or "A0"
     pin, other = (A0, A1) if name == "A0" else (A1, A0)
     other_level = int(input(f"Hold the other pin at 0 or 1 [1]: ") or 1)
+    idle = int(input("Idle level of the pulsed pin 0 or 1 [1]: ") or 1)
     length = int(input("Frame length [128]: ") or 128)
     send([1] * length)
     GPIO.output(other, GPIO.HIGH if other_level else GPIO.LOW)
-    GPIO.output(pin, GPIO.LOW)
+    GPIO.output(pin, GPIO.HIGH if idle else GPIO.LOW)
     time.sleep(0.5)
     for n in range(1, 17):
-        GPIO.output(pin, GPIO.HIGH)
+        GPIO.output(pin, GPIO.LOW if idle else GPIO.HIGH)
         time.sleep(0.05)
-        GPIO.output(pin, GPIO.LOW)
-        print(f"pulse {n} done")
+        GPIO.output(pin, GPIO.HIGH if idle else GPIO.LOW)
+        print(f"pulse {n} done; row now lit?")
         input("Note which row(s) lit (or none), Enter for next pulse (Ctrl+C to stop)...")
 
 

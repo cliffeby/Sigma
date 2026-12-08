@@ -71,12 +71,30 @@ def rowscan():
         input("Note which row lit, Enter for next...")
 
 
+def pulse():
+    # Test whether A0 or A1 is a row clock: hold the other pin fixed, pulse this one, watch the lit row.
+    name = input("Pulse which pin, A0 or A1 [A0]: ").strip().upper() or "A0"
+    pin, other = (A0, A1) if name == "A0" else (A1, A0)
+    other_level = int(input(f"Hold the other pin at 0 or 1 [1]: ") or 1)
+    length = int(input("Frame length [128]: ") or 128)
+    send([1] * length)
+    GPIO.output(other, GPIO.HIGH if other_level else GPIO.LOW)
+    GPIO.output(pin, GPIO.LOW)
+    time.sleep(0.5)
+    for n in range(1, 17):
+        GPIO.output(pin, GPIO.HIGH)
+        time.sleep(0.05)
+        GPIO.output(pin, GPIO.LOW)
+        print(f"pulse {n} done")
+        input("Note which row(s) lit (or none), Enter for next pulse (Ctrl+C to stop)...")
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse)}
 
 try:
     while True:

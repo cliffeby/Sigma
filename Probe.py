@@ -1,0 +1,95 @@
+import RPi.GPIO as GPIO
+import time
+import sys
+
+# Baseline from Rg_final.py Case B (verified): CLK=23, DATA=22, STB=27 (low->high latches), OE=17 (HIGH = on)
+CLK, DATA, STB, OE = 23, 22, 27, 17
+# Row address pins. A2 (J2-8) is currently tied to +5V, so only A0/A1 are driven; rows 4..7 are reachable.
+A0, A1 = 5, 6
+ROW_PINS = [A0, A1]
+
+GPIO.setmode(GPIO.BCM)
+for p in [CLK, DATA, STB, OE]:
+    GPIO.setup(p, GPIO.OUT, initial=GPIO.HIGH)
+for p in ROW_PINS:
+    GPIO.setup(p, GPIO.OUT, initial=GPIO.LOW)
+
+
+def set_row(r):
+    # r in 0..3 selects A0/A1 (A2 fixed high by hardware)
+    GPIO.output(A0, GPIO.HIGH if r & 1 else GPIO.LOW)
+    GPIO.output(A1, GPIO.HIGH if r & 2 else GPIO.LOW)
+
+
+def send(bits):
+    GPIO.output(STB, GPIO.LOW)
+    for b in bits:
+        GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
+        GPIO.output(CLK, GPIO.HIGH)
+        time.sleep(0.0001)
+        GPIO.output(CLK, GPIO.LOW)
+        time.sleep(0.0001)
+    GPIO.output(STB, GPIO.HIGH)
+    GPIO.output(OE, GPIO.HIGH)
+
+
+def single_bit(pos, length):
+    return [1 if i == pos else 0 for i in range(length)]
+
+
+def bitwalk():
+    # Light one bit at a time; note which matrix/column/color lights for each index.
+    length = int(input("Frame length to shift [128]: ") or 128)
+    row = int(input("Row select 0-3 [0]: ") or 0)
+    delay = float(input("Seconds per bit [1.5]: ") or 1.5)
+    set_row(row)
+    for pos in range(length):
+        send(single_bit(pos, length))
+        print(f"bit {pos}: sent as 1 in a {length}-bit frame (index counted from FIRST clocked bit)")
+        time.sleep(delay)
+
+
+def chain():
+    # Shift one 1 then N zeros. The 1 reaches the last stage after (chain_length - 1) extra clocks;
+    # the N where the LED first lights is the chain length.
+    row = int(input("Row select 0-3 [0]: ") or 0)
+    set_row(row)
+    print("Each step: one 1 followed by N zeros. Watch for the first N at which the LED turns OFF/ON.")
+    for n in range(0, 140, 4):
+        send([1] + [0] * n)
+        print(f"N={n} trailing zeros (total {n + 1} clocks)")
+        time.sleep(0.8)
+
+
+def rowscan():
+    # Same all-on pattern on each row selection; shows which A0/A1 values move the lit row.
+    length = int(input("Frame length [128]: ") or 128)
+    for r in range(4):
+        set_row(r)
+        send([1] * length)
+        print(f"A1,A0 = {r >> 1},{r & 1}  (physical row {r + 4} if A2 is tied high)")
+        input("Note which row lit, Enter for next...")
+
+
+def clear():
+    send([0] * 128)
+    print("cleared")
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear)}
+
+try:
+    while True:
+        for k, (name, _) in MENU.items():
+            print(f"{k}) {name}")
+        c = input("Choice (q to quit): ").strip()
+        if c == "q":
+            break
+        if c in MENU:
+            MENU[c][1]()
+except KeyboardInterrupt:
+    pass
+finally:
+    for p in [CLK, DATA, STB, OE] + ROW_PINS:
+        GPIO.output(p, GPIO.HIGH)
+    GPIO.cleanup()

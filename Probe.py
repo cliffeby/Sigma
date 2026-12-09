@@ -9,8 +9,9 @@ A0, A1 = 5, 6
 ROW_PINS = [A0, A1]
 
 GPIO.setmode(GPIO.BCM)
-for p in [CLK, DATA, STB, OE]:
+for p in [CLK, DATA, STB]:
     GPIO.setup(p, GPIO.OUT, initial=GPIO.HIGH)
+GPIO.setup(OE, GPIO.OUT, initial=GPIO.LOW)
 for p in ROW_PINS:
     GPIO.setup(p, GPIO.OUT, initial=GPIO.LOW)
 
@@ -90,12 +91,22 @@ def pulse():
         input("Note which row(s) lit (or none), Enter for next pulse (Ctrl+C to stop)...")
 
 
+def meter_check():
+    # Hold each A0/A1 combination steady without clocking new LED data.
+    GPIO.output(OE, GPIO.LOW)
+    for a1, a0 in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+        GPIO.output(A0, GPIO.HIGH if a0 else GPIO.LOW)
+        GPIO.output(A1, GPIO.HIGH if a1 else GPIO.LOW)
+        print(f"Hold A1,A0 = {a1},{a0}; measure the selected panel pin to panel GND.")
+        input("Record the DC voltage, then press Enter for the next combination...")
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check)}
 
 try:
     while True:
@@ -109,6 +120,7 @@ try:
 except KeyboardInterrupt:
     pass
 finally:
-    for p in [CLK, DATA, STB, OE] + ROW_PINS:
+    GPIO.output(OE, GPIO.LOW)
+    for p in [CLK, DATA, STB] + ROW_PINS:
         GPIO.output(p, GPIO.HIGH)
     GPIO.cleanup()

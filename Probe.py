@@ -45,8 +45,8 @@ def single_bit(pos, length):
 
 def bitwalk():
     # Light one bit at a time; note which matrix/column/color lights for each index.
-    length = int(input("Frame length to shift [128]: ") or 128)
-    row = int(input("Row select 0-3 [0]: ") or 0)
+    length = int(input("Frame length to shift [24]: ") or 24)
+    row = int(input("Row select 0-7 [0]: ") or 0)
     delay = float(input("Seconds per bit [1.5]: ") or 1.5)
     set_row(row)
     for pos in range(length):
@@ -58,13 +58,14 @@ def bitwalk():
 def chain():
     # Shift one 1 then N zeros. The 1 reaches the last stage after (chain_length - 1) extra clocks;
     # the N where the LED first lights is the chain length.
-    row = int(input("Row select 0-3 [0]: ") or 0)
+    row = int(input("Row select 0-7 [0]: ") or 0)
     set_row(row)
-    print("Each step: one 1 followed by N zeros. Watch for the first N at which the LED turns OFF/ON.")
-    for n in range(0, 140, 4):
+    maxn = int(input("Max N [40]: ") or 40)
+    print("Each step: one 1 followed by N zeros (N=0 means the 1 sits in stage 0, the stage nearest DATA).")
+    for n in range(0, maxn + 1):
         send([1] + [0] * n)
-        print(f"N={n} trailing zeros (total {n + 1} clocks)")
-        time.sleep(0.8)
+        print(f"N={n}: the 1 is in stage {n} (total {n + 1} clocks)")
+        input("Describe what lit (matrix, column, color) then Enter...")
 
 
 def rowscan():

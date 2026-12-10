@@ -6,9 +6,9 @@ import sys
 CLK, DATA, STB, OE = 23, 22, 27, 17
 # Row address pins. A0/A1 are the first two row lines; 13 and 19 are the extra candidate lines.
 A0, A1 = 5, 6
-# J2 pins 1, 3, 5, 7 (user numbering: bottom row 1-5, top row 6-10) via TXS0108E A1..A4 -> B1..B4
+# J2 pins 1, 3, 5, 6 (user numbering: bottom row 1-5, top row 6-10) via TXS0108E A1..A4 -> B1..B4
 ROW_GPIOS = [5, 6, 13, 19]
-ROW_J2_PINS = [1, 3, 5, 7]
+ROW_J2_PINS = [1, 3, 5, 6]
 ROW_PINS = ROW_GPIOS
 
 GPIO.setmode(GPIO.BCM)
@@ -122,7 +122,7 @@ def clear():
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/7", scan16)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16)}
 
 try:
     while True:

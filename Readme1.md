@@ -21,10 +21,10 @@
 | **10** | `SERIAL DATA` (`SIN`) | **GPIO 22** (Pin 15) |
 | **8** | `LATCH` (`STB`), LOW-to-HIGH edge | **GPIO 27** (Pin 13) |
 | **9** | `MASTER ENABLE` (`OE`), HIGH = on | **GPIO 17** (Pin 11) |
-| **1, 3, 5, 7** | Present on the original controller, function unknown. Likely the row-select lines plus possibly a ground or supply pin. Pins 1 and 5 are the strongest row candidates (an earlier attachment to them moved the lit row). Measure before driving. | Proposed shifter #2 |
-| **2, 6** | Not present on the original controller; leave disconnected | — |
+| **1, 3, 5, 6** | Present on the original controller, function unknown. Likely the row-select lines. Pins 1 and 5 are the strongest row candidates (an earlier attachment to them moved the lit row). Pins 1, 3 and 5 measured open to ground with no 5 V; pin 6 still needs the same meter check. | Proposed shifter #2 |
+| **2, 7** | Not present on the original controller; leave disconnected | — |
 
-CLK/DATA/STB/OE positions were reported by the user from the physical cable, not from a schematic. The README's earlier row-pin assignments (pins 10, 1 and 8 as A0/A1/A2) conflicted with them and are withdrawn. Pins 1, 3, 5 and 7 are candidates because they are present on the original controller and not otherwise used. An earlier shifter #2 attachment to pins 1 and 5 moved the lit row.
+CLK/DATA/STB/OE positions were reported by the user from the physical cable, not from a schematic. The README's earlier row-pin assignments (pins 10, 1 and 8 as A0/A1/A2) conflicted with them and are withdrawn. Pins 1, 3, 5 and 6 are candidates because they are present on the original controller and not otherwise used. An earlier shifter #2 attachment to pins 1 and 5 moved the lit row.
 
 ### Level Shifter #2: 8-channel TXS0108E module (not yet tested)
 
@@ -36,16 +36,16 @@ Module silkscreen: top row `VB B1-B8 GND`, bottom row `VA A1-A8 OE`. There is on
 | VB | Display-board +5V |
 | GND | Common Pi/panel ground |
 | A1, A2, A3, A4 | GPIO 5, 6, 13, 19 |
-| B1, B2, B3, B4 | J2 pins 1, 3, 5, 7 respectively. Meter result: all four read open to ground and none shows 5 V, so none is a ground or supply. |
+| B1, B2, B3, B4 | J2 pins 1, 3, 5, 6 respectively. Meter result so far: pins 1, 3 and 5 read open to ground with no 5 V; pin 6 has not been measured yet (check it before connecting). |
 
-Power must be off while rewiring. Never connect the module's power pins to a J2 signal pin. Pin 6 is absent on the original controller, so do not use it. The previous 4-channel shifter #2 had signal wires on J2 pins 5 and 6 and its power terminal on pin 8 (STB); remove it completely, and treat the row observations taken with it attached (rows 1, 7 and 5) as unreliable.
+Power must be off while rewiring. Never connect the module's power pins to a J2 signal pin. Pins 2 and 7 are absent on the original controller, so do not use them. The previous 4-channel shifter #2 had signal wires on J2 pins 5 and 6 and its power terminal on pin 8 (STB); remove it completely, and treat the row observations taken with it attached (rows 1, 7 and 5) as unreliable.
 
 ---
 
 ## 3. Current Status & Next Steps
 1. **CDS LED Strip (`J2`):** `Rg_final.py` Case B previously showed a red/green stripe pattern, and `Refresh_high.py` candidate 23/24 (with DATA and CLK swapped from the working baseline) showed a moving green dot. These are useful observations, not proof of a complete row/address map. The user reports an eight-row panel. Earlier `Probe.py` row results (rows 1, 7 and 5) were taken with a miswired shifter #2 (see above) and are unreliable.
    - Working baseline: CLK=GPIO23/J2-4, DATA=GPIO22/J2-10, STB=GPIO27/J2-8, OE=GPIO17/J2-9. Do not resume pin-permutation tests.
-   - Next: remove the old shifter #2, wire the TXS0108E as above, then run `Probe.py` option 7 (scan all 16 combinations of J2 pins 1/3/5/7 via GPIO 5/6/13/19) and record which row lights for each combination.
+   - Next: remove the old shifter #2, wire the TXS0108E as above, then run `Probe.py` option 7 (scan all 16 combinations of J2 pins 1/3/5/6 via GPIO 5/6/13/19) and record which row lights for each combination.
 2. **FutureLogic `PSA-66-ST` Printer:** Test TCL commands (`^S^`, `^P|0|1|...^`) at `9600` / `38400` baud once DB9 null-modem adapter arrives.
 3. **Borgata Noritake `GU256X64-381` VFD & Keypad:** Wire +5V supply and data lines to Raspberry Pi.
 4. **Sigma `SG88` Coin-In Pulse (`CN27`):** Wire `PC817` optocoupler to count bets played and increment the progressive meter.

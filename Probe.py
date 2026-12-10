@@ -135,12 +135,46 @@ def scan16():
         input("Which row(s) lit, or none? Enter for next...")
 
 
+def levelprobe():
+    # Separate the DATA pin level at latch time from the clocked-in contents.
+    row = int(input("Row select 0-7 [0]: ") or 0)
+    set_row(row)
+
+    def latch(data_level):
+        GPIO.output(DATA, GPIO.HIGH if data_level else GPIO.LOW)
+        GPIO.output(STB, GPIO.LOW)
+        time.sleep(0.001)
+        GPIO.output(STB, GPIO.HIGH)
+        GPIO.output(OE, GPIO.HIGH)
+
+    def clocks(n, data_level):
+        GPIO.output(STB, GPIO.LOW)
+        GPIO.output(DATA, GPIO.HIGH if data_level else GPIO.LOW)
+        for _ in range(n):
+            GPIO.output(CLK, GPIO.HIGH)
+            time.sleep(0.0001)
+            GPIO.output(CLK, GPIO.LOW)
+            time.sleep(0.0001)
+
+    steps = [
+        ("A: 160 clocks with DATA=0, latch with DATA=0 (expect blank)", lambda: (clocks(160, 0), latch(0))),
+        ("B: same chain contents, but DATA pin held HIGH at latch, no clocks", lambda: latch(1)),
+        ("C: 160 clocks with DATA=1, latch with DATA=1 (expect all lit)", lambda: (clocks(160, 1), latch(1))),
+        ("D: same chain contents (all ones), but DATA pin LOW at latch", lambda: latch(0)),
+        ("E: no clocks at all, DATA=1, latch", lambda: (clocks(0, 1), latch(1))),
+        ("F: 1 clock with DATA=1 after clean zero flush, then DATA LOW at latch", lambda: (clocks(160, 0), clocks(1, 1), latch(0))),
+    ]
+    for label, action in steps:
+        action()
+        input(f"{label}\n   What is lit? Enter for next...")
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe)}
 
 try:
     while True:

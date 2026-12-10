@@ -187,12 +187,35 @@ def roles():
     print(f"Now: CLK={CLK} DATA={DATA} STB={STB} OE={OE}")
 
 
+def permscan():
+    # J2-10 (GPIO22) is treated as the enable. Try every CLK/DATA/STB assignment on GPIO 23/27/17.
+    global CLK, DATA, STB, OE
+    import itertools
+    row = int(input("Row select 0-7 [0]: ") or 0)
+    hold = float(input("Seconds per L [3]: ") or 3)
+    saved = (CLK, DATA, STB, OE)
+    OE = 22
+    for clk, data, stb in itertools.permutations([23, 27, 17]):
+        CLK, DATA, STB = clk, data, stb
+        for p in (CLK, DATA, STB):
+            GPIO.output(p, GPIO.HIGH)
+        GPIO.output(OE, GPIO.LOW)
+        set_row(row)
+        print(f"\nCLK=GPIO{clk} DATA=GPIO{data} STB=GPIO{stb} OE=GPIO22")
+        for n in (1, 2, 3):
+            send_clean([1] * n)
+            print(f"  L={n}: lit pixel count?")
+            time.sleep(hold)
+        input("Notes for this assignment, then Enter...")
+    CLK, DATA, STB, OE = saved
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all CLK/DATA/STB permutations with OE=22", permscan)}
 
 try:
     while True:

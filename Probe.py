@@ -188,25 +188,26 @@ def roles():
 
 
 def permscan():
-    # J2-10 (GPIO22) is treated as the enable. Try every CLK/DATA/STB assignment on GPIO 23/27/17.
+    # Try every CLK/DATA/STB/OE assignment over GPIO 23/22/27/17 with the row address/enable driven.
     global CLK, DATA, STB, OE
     import itertools
-    row = int(input("Row select 0-7 [0]: ") or 0)
-    hold = float(input("Seconds per L [3]: ") or 3)
+    row = int(input("Row select 0-7 [7]: ") or 7)
+    hold = float(input("Seconds per L [2]: ") or 2)
     saved = (CLK, DATA, STB, OE)
-    OE = 22
-    for clk, data, stb in itertools.permutations([23, 27, 17]):
-        CLK, DATA, STB = clk, data, stb
+    for clk, data, stb, oe in itertools.permutations([23, 22, 27, 17]):
+        CLK, DATA, STB, OE = clk, data, stb, oe
         for p in (CLK, DATA, STB):
             GPIO.output(p, GPIO.HIGH)
         GPIO.output(OE, GPIO.LOW)
         set_row(row)
-        print(f"\nCLK=GPIO{clk} DATA=GPIO{data} STB=GPIO{stb} OE=GPIO22")
-        for n in (1, 2, 3):
+        print(f"\nCLK=GPIO{clk} DATA=GPIO{data} STB=GPIO{stb} OE=GPIO{oe}")
+        for n in (1, 2):
             send_clean([1] * n)
             print(f"  L={n}: lit pixel count?")
             time.sleep(hold)
-        input("Notes for this assignment, then Enter...")
+        note = input("Type a note ONLY if it looked clean (1 pixel then 2), else Enter: ")
+        if note:
+            print(f"  >> recorded: {note}")
     CLK, DATA, STB, OE = saved
 
 
@@ -215,7 +216,7 @@ def clear():
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all CLK/DATA/STB permutations with OE=22", permscan)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan)}
 
 try:
     while True:

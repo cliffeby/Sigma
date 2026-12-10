@@ -11,40 +11,41 @@
 ---
 
 ## 2. Top CDS LED Strip (`J2` 10-Pin Header) -> Raspberry Pi 3B Wiring
+**J2 numbering used from here on (user-confirmed):** bottom row left to right = pins 1-5, top row left to right = pins 6-10. Earlier versions of this README used odd/even IDC numbering, which was wrong; do not use it.
+
 *Level Shifter #1: 4-Channel Bi-Directional 3.3V-to-5V Module (`LV` = Pi 3.3V Pin 1, `HV` = Display +5V, common `GND` tied to Pi Pins 6 & 9).*
 
-| `J2` Physical Position (Notch Top) | `J2` Pin # | Confirmed Function | Level Shifter | Raspberry Pi 3B GPIO (Pin #) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Bottom-4** (`B4`) | **Pin 7** | `SERIAL CLOCK` (`CLK`) — reported working | `HV4` <- `LV4` | **GPIO 23** (Pin 16) |
-| **Bottom-3** (`B3`) | **Pin 5** | `SERIAL DATA` (`SIN`) — reported working | `HV3` <- `LV3` | **GPIO 22** (Pin 15) |
-| **Bottom-2** (`B2`) | **Pin 3** | `LATCH` (`STB`) — reported working, LOW-to-HIGH edge | `HV2` <- `LV2` | **GPIO 27** (Pin 13) |
-| **Top-2** (`A2`) | **Pin 4** | `MASTER ENABLE` (`OE`) — reported working, HIGH = on | `HV1` <- `LV1` | **GPIO 17** (Pin 11) |
-| **Top-4** (`A4`) | **Pin 8** | Candidate row signal; function and present +5V tie must be checked before GPIO connection | Proposed shifter #2 | **GPIO 13** (Pin 33), only after electrically isolating from +5V |
-| **Top-5** (`A5`) | **Pin 10** | Candidate row signal; not independently verified | Proposed shifter #2 | **GPIO 5** (Pin 29) |
-| **Bottom-1** (`B1`) | **Pin 1** | Candidate row signal; not independently verified | Proposed shifter #2 | **GPIO 6** (Pin 31) |
-| **Top-1** (`A1`), **Bottom-5** (`B5`) | **Pins 2, 9** | Unknown; leave disconnected pending identification | — | Unconnected |
+| `J2` Pin # | Function | Raspberry Pi 3B GPIO (Pin #) |
+| :--- | :--- | :--- |
+| **4** | `SERIAL CLOCK` (`CLK`) | **GPIO 23** (Pin 16) |
+| **10** | `SERIAL DATA` (`SIN`) | **GPIO 22** (Pin 15) |
+| **8** | `LATCH` (`STB`), LOW-to-HIGH edge | **GPIO 27** (Pin 13) |
+| **9** | `MASTER ENABLE` (`OE`), HIGH = on | **GPIO 17** (Pin 11) |
+| **1, 3, 5, 7** | Present on the original controller, function unknown. Likely the row-select lines plus possibly a ground or supply pin. Pins 1 and 5 are the strongest row candidates (an earlier attachment to them moved the lit row). Measure before driving. | Proposed shifter #2 |
+| **2, 6** | Not present on the original controller; leave disconnected | — |
 
-The four signal assignments above are the working baseline reported during tests; the row-signal names and address interpretation remain unverified. Do not treat the whole table as a confirmed schematic.
+CLK/DATA/STB/OE positions were reported by the user from the physical cable, not from a schematic. The README's earlier row-pin assignments (pins 10, 1 and 8 as A0/A1/A2) conflicted with them and are withdrawn. Pins 1, 3, 5 and 7 are candidates because they are present on the original controller and not otherwise used. An earlier shifter #2 attachment to pins 1 and 5 moved the lit row.
 
-### Proposed Level Shifter #2 Wiring (not yet tested)
+### Level Shifter #2: 8-channel TXS0108E module (not yet tested)
 
-Use the second 8-channel level shifter for the three candidate row lines only:
+Module silkscreen: top row `VB B1-B8 GND`, bottom row `VA A1-A8 OE`. There is one GND (top right). `OE` has no pull-up: if left unconnected or low, all outputs are Hi-Z.
 
-| Pi BCM GPIO | Pi physical pin | Level-shifter LV | Level-shifter HV -> J2 | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| 5 | 29 | Channel 1 | Pin 10 | Proposed |
-| 6 | 31 | Channel 2 | Pin 1 | Proposed |
-| 13 | 33 | Channel 3 | Pin 8 | Proposed; first disconnect and verify Pin 8 is no longer tied to +5V |
+| Module pin | Connect to |
+| :--- | :--- |
+| VA, OE | Pi 3.3V |
+| VB | Display-board +5V |
+| GND | Common Pi/panel ground |
+| A1, A2, A3, A4 | GPIO 5, 6, 13, 19 |
+| B1, B2, B3, B4 | J2 pins 1, 3, 5, 7 respectively. Meter result: all four read open to ground and none shows 5 V, so none is a ground or supply. |
 
-Power must be off while rewiring. Connect level-shifter LV to Pi 3.3V, HV to the panel's +5V supply, and share ground. Leave channels 4–8 unused. Do not connect J2 pins 2 or 9 to GPIO until their functions are identified; in particular, do not drive a possible board output. Check J2 pin 8's existing connection before attaching GPIO13 to avoid tying a GPIO output against +5V.
+Power must be off while rewiring. Never connect the module's power pins to a J2 signal pin. Pin 6 is absent on the original controller, so do not use it. The previous 4-channel shifter #2 had signal wires on J2 pins 5 and 6 and its power terminal on pin 8 (STB); remove it completely, and treat the row observations taken with it attached (rows 1, 7 and 5) as unreliable.
 
 ---
 
 ## 3. Current Status & Next Steps
-1. **CDS LED Strip (`J2`):** `Rg_final.py` Case B previously showed a red/green stripe pattern, and `Refresh_high.py` candidate 23/24 (with DATA and CLK swapped from the working baseline) showed a moving green dot. These are useful observations, not proof of a complete row/address map. The user reports an eight-row panel. In `Probe.py` row-scan observations, A1,A0 = `0,1` lit row 1 and `1,1` lit row 7; `0,0` and `1,0` lit no row. Pulse-test observations were inconsistent: pulsing A1 with A0 held high and idle low left row 1 lit with row 7 flashing, while the other pulse setups produced no light or a brief row-7 flash. The pulse test has since been adjusted, but these results do not establish row-pin functions.
-   - Preserve the known four-signal baseline: CLK=GPIO23/J2-7, DATA=GPIO22/J2-5, STB=GPIO27/J2-3, OE=GPIO17/J2-4. Do not resume pin-permutation tests.
-   - Before connecting the proposed second-shifter wiring above, power off and verify the J2 pinout and that J2-8 is disconnected from +5V. Keep J2-2 and J2-9 unconnected until identified.
-   - Then test one row/address signal at a time, keeping a repeatable frame and recording the GPIO levels and visible row. Confirm the full row mapping before implementing a scanner or text renderer. The previous all-rows/7-row assumption is not verified.
+1. **CDS LED Strip (`J2`):** `Rg_final.py` Case B previously showed a red/green stripe pattern, and `Refresh_high.py` candidate 23/24 (with DATA and CLK swapped from the working baseline) showed a moving green dot. These are useful observations, not proof of a complete row/address map. The user reports an eight-row panel. Earlier `Probe.py` row results (rows 1, 7 and 5) were taken with a miswired shifter #2 (see above) and are unreliable.
+   - Working baseline: CLK=GPIO23/J2-4, DATA=GPIO22/J2-10, STB=GPIO27/J2-8, OE=GPIO17/J2-9. Do not resume pin-permutation tests.
+   - Next: remove the old shifter #2, wire the TXS0108E as above, then run `Probe.py` option 7 (scan all 16 combinations of J2 pins 1/3/5/7 via GPIO 5/6/13/19) and record which row lights for each combination.
 2. **FutureLogic `PSA-66-ST` Printer:** Test TCL commands (`^S^`, `^P|0|1|...^`) at `9600` / `38400` baud once DB9 null-modem adapter arrives.
 3. **Borgata Noritake `GU256X64-381` VFD & Keypad:** Wire +5V supply and data lines to Raspberry Pi.
 4. **Sigma `SG88` Coin-In Pulse (`CN27`):** Wire `PC817` optocoupler to count bets played and increment the progressive meter.

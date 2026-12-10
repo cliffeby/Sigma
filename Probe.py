@@ -4,9 +4,12 @@ import sys
 
 # Baseline from Rg_final.py Case B (verified): CLK=23, DATA=22, STB=27 (low->high latches), OE=17 (HIGH = on)
 CLK, DATA, STB, OE = 23, 22, 27, 17
-# Row address pins. A2 (J2-8) is currently tied to +5V, so only A0/A1 are driven; rows 4..7 are reachable.
+# Row address pins. A0/A1 are the first two row lines; 13 and 19 are the extra candidate lines.
 A0, A1 = 5, 6
-ROW_PINS = [A0, A1]
+# J2 pins 1, 3, 5, 7 (user numbering: bottom row 1-5, top row 6-10) via TXS0108E A1..A4 -> B1..B4
+ROW_GPIOS = [5, 6, 13, 19]
+ROW_J2_PINS = [1, 3, 5, 7]
+ROW_PINS = ROW_GPIOS
 
 GPIO.setmode(GPIO.BCM)
 for p in [CLK, DATA, STB]:
@@ -101,12 +104,25 @@ def meter_check():
         input("Record the DC voltage, then press Enter for the next combination...")
 
 
+def scan16():
+    # Try all 16 levels of the four candidate row lines with one all-on frame latched.
+    length = int(input("Frame length [128]: ") or 128)
+    send([1] * length)
+    for n in range(16):
+        levels = [(n >> i) & 1 for i in range(4)]
+        for gpio, level in zip(ROW_GPIOS, levels):
+            GPIO.output(gpio, GPIO.HIGH if level else GPIO.LOW)
+        state = "  ".join(f"J2-{p}={l}" for p, l in zip(ROW_J2_PINS, levels))
+        print(f"combo {n:2d}: {state}")
+        input("Which row(s) lit, or none? Enter for next...")
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/7", scan16)}
 
 try:
     while True:

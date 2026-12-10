@@ -228,12 +228,27 @@ def pinprobe():
         input(f"GPIO{p} ({name}) back HIGH. What is lit now? Enter...")
 
 
+def pinstate():
+    # Fixed static states for meter work: baseline (all HIGH) between every step so readings are comparable.
+    row = int(input("Row select 0-7 [7]: ") or 7)
+    set_row(row)
+    pins = ((CLK, "J2-4"), (DATA, "J2-10"), (STB, "J2-8"), (OE, "J2-9"))
+    for p, _ in pins:
+        GPIO.output(p, GPIO.HIGH)
+    input("State 0: all four control pins HIGH. Read U7 pins 2, 3, 4, 13. Enter...")
+    for p, name in pins:
+        GPIO.output(p, GPIO.LOW)
+        input(f"State: only {name} (GPIO{p}) LOW, others HIGH. Read U7 pins 2, 3, 4, 13. Enter...")
+        GPIO.output(p, GPIO.HIGH)
+        input(f"Baseline again (all HIGH). Read U7 pins 2, 3, 4, 13; should match State 0. Enter...")
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate)}
 
 try:
     while True:

@@ -194,6 +194,7 @@ def permscan():
     row = int(input("Row select 0-7 [7]: ") or 7)
     hold = float(input("Seconds per L [2]: ") or 2)
     saved = (CLK, DATA, STB, OE)
+    results = []
     for clk, data, stb, oe in itertools.permutations([23, 22, 27, 17]):
         CLK, DATA, STB, OE = clk, data, stb, oe
         for p in (CLK, DATA, STB):
@@ -201,13 +202,15 @@ def permscan():
         GPIO.output(OE, GPIO.LOW)
         set_row(row)
         print(f"\nCLK=GPIO{clk} DATA=GPIO{data} STB=GPIO{stb} OE=GPIO{oe}")
+        counts = []
         for n in (1, 2):
             send_clean([1] * n)
-            print(f"  L={n}: lit pixel count?")
             time.sleep(hold)
-        note = input("Type a note ONLY if it looked clean (1 pixel then 2), else Enter: ")
-        if note:
-            print(f"  >> recorded: {note}")
+            counts.append(input(f"  L={n}: approx pixels lit (number, or 'flash'/'all'/'none'): ").strip())
+        results.append((clk, data, stb, oe, counts))
+    print("\nCLK DATA STB OE   L=1   L=2")
+    for clk, data, stb, oe, counts in results:
+        print(f"{clk:>3} {data:>4} {stb:>3} {oe:>2}   {counts[0]:>5} {counts[1]:>5}")
     CLK, DATA, STB, OE = saved
 
 

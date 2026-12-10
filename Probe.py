@@ -43,6 +43,21 @@ def single_bit(pos, length):
     return [1 if i == pos else 0 for i in range(length)]
 
 
+def send_clean(bits):
+    # Flush the whole chain with zeros first so stale data cannot show up.
+    send([0] * 160 + list(bits))
+
+
+def fill():
+    # Clean chain, then L ones: stages 0..L-1 are 1. Each extra 1 should light one new pixel.
+    row = int(input("Row select 0-7 [0]: ") or 0)
+    set_row(row)
+    maxl = int(input("Max L [40]: ") or 40)
+    for n in range(1, maxl + 1):
+        send_clean([1] * n)
+        input(f"L={n}: stages 0..{n - 1} are 1. Which pixels are lit in total? Enter...")
+
+
 def bitwalk():
     # Light one bit at a time; note which matrix/column/color lights for each index.
     length = int(input("Frame length to shift [24]: ") or 24)
@@ -50,7 +65,7 @@ def bitwalk():
     delay = float(input("Seconds per bit [1.5]: ") or 1.5)
     set_row(row)
     for pos in range(length):
-        send(single_bit(pos, length))
+        send_clean(single_bit(pos, length))
         print(f"bit {pos}: sent as 1 in a {length}-bit frame (index counted from FIRST clocked bit)")
         time.sleep(delay)
 
@@ -63,7 +78,7 @@ def chain():
     maxn = int(input("Max N [40]: ") or 40)
     print("Each step: one 1 followed by N zeros (N=0 means the 1 sits in stage 0, the stage nearest DATA).")
     for n in range(0, maxn + 1):
-        send([1] + [0] * n)
+        send_clean([1] + [0] * n)
         print(f"N={n}: the 1 is in stage {n} (total {n + 1} clocks)")
         input("Describe what lit (matrix, column, color) then Enter...")
 
@@ -125,7 +140,7 @@ def clear():
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill)}
 
 try:
     while True:

@@ -20,9 +20,11 @@ for p in ROW_PINS:
 
 
 def set_row(r):
-    # r in 0..3 selects A0/A1 (A2 fixed high by hardware)
-    GPIO.output(A0, GPIO.HIGH if r & 1 else GPIO.LOW)
-    GPIO.output(A1, GPIO.HIGH if r & 2 else GPIO.LOW)
+    # r in 0..7. J2-1 (GPIO5)=bit0, J2-6 (GPIO19)=bit1, J2-3 (GPIO6)=bit2, J2-5 (GPIO13)=enable
+    GPIO.output(13, GPIO.HIGH)
+    GPIO.output(5, GPIO.HIGH if r & 1 else GPIO.LOW)
+    GPIO.output(19, GPIO.HIGH if r & 2 else GPIO.LOW)
+    GPIO.output(6, GPIO.HIGH if r & 4 else GPIO.LOW)
 
 
 def send(bits):
@@ -68,10 +70,10 @@ def chain():
 def rowscan():
     # Same all-on pattern on each row selection; shows which A0/A1 values move the lit row.
     length = int(input("Frame length [128]: ") or 128)
-    for r in range(4):
+    for r in range(8):
         set_row(r)
         send([1] * length)
-        print(f"A1,A0 = {r >> 1},{r & 1}  (physical row {r + 4} if A2 is tied high)")
+        print(f"row {r + 1} (A2,A1,A0 = {r >> 2 & 1},{r >> 1 & 1},{r & 1})")
         input("Note which row lit, Enter for next...")
 
 

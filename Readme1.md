@@ -21,8 +21,13 @@
 | **10** | `SERIAL DATA` (`SIN`) | **GPIO 22** (Pin 15) |
 | **8** | `LATCH` (`STB`), LOW-to-HIGH edge | **GPIO 27** (Pin 13) |
 | **9** | `MASTER ENABLE` (`OE`), HIGH = on | **GPIO 17** (Pin 11) |
-| **1, 3, 5, 6** | Present on the original controller, function unknown. Likely the row-select lines. Pins 1 and 5 are the strongest row candidates (an earlier attachment to them moved the lit row). Pins 1, 3 and 5 measured open to ground with no 5 V; pin 6 still needs the same meter check. | Proposed shifter #2 |
+| **1** | Row address bit 0 (A0) | GPIO 5 |
+| **6** | Row address bit 1 (A1) | GPIO 19 |
+| **3** | Row address bit 2 (A2) | GPIO 6 |
+| **5** | Row enable, HIGH = on (rows blank when low) | GPIO 13 |
 | **2, 7** | Not present on the original controller; leave disconnected | — |
+
+**Row map (verified with `Probe.py` option 7, all 16 combos):** with J2-5 high, row (1-8) = 1 + J2-1 + 2*J2-6 + 4*J2-3. Observed: 4=row1, 5=2, 12=3, 13=4, 6=5, 7=6, 14=7, 15=8; J2-5 low lights nothing. Still unknown: bit-to-pixel map and chain length.
 
 CLK/DATA/STB/OE positions were reported by the user from the physical cable, not from a schematic. The README's earlier row-pin assignments (pins 10, 1 and 8 as A0/A1/A2) conflicted with them and are withdrawn. Pins 1, 3, 5 and 6 are candidates because they are present on the original controller and not otherwise used. An earlier shifter #2 attachment to pins 1 and 5 moved the lit row.
 

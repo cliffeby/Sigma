@@ -169,12 +169,30 @@ def levelprobe():
         input(f"{label}\n   What is lit? Enter for next...")
 
 
+def roles():
+    # Reassign which of GPIO 23/22/27/17 plays CLK/DATA/STB/OE; no rewiring needed.
+    global CLK, DATA, STB, OE
+    print(f"Current: CLK={CLK} DATA={DATA} STB={STB} OE={OE}")
+    clk = int(input(f"CLK GPIO [{CLK}]: ") or CLK)
+    data = int(input(f"DATA GPIO [{DATA}]: ") or DATA)
+    stb = int(input(f"STB GPIO [{STB}]: ") or STB)
+    oe = int(input(f"OE GPIO [{OE}]: ") or OE)
+    if len({clk, data, stb, oe}) != 4:
+        print("Each role needs a different GPIO; unchanged.")
+        return
+    CLK, DATA, STB, OE = clk, data, stb, oe
+    for p in (CLK, DATA, STB):
+        GPIO.output(p, GPIO.HIGH)
+    GPIO.output(OE, GPIO.LOW)
+    print(f"Now: CLK={CLK} DATA={DATA} STB={STB} OE={OE}")
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles)}
 
 try:
     while True:

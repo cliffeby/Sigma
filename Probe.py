@@ -90,9 +90,9 @@ def text_to_bitpattern(text, bit_to_use=1):
         bit_to_use: Which bit (0-3) to use for character pixels (default=1 for RED)
     
     Returns:
-        64-bit pattern array ready for display (pad with blanks as needed)
+        List of individual bits (0 or 1) for the shift register, 64+ bits total
     """
-    # Build the full pattern: each character is 5 columns + 1 blank spacer
+    # Build pattern: each character is 5 columns + 1 blank spacer, all expanded to 4-bit values
     pattern = []
     
     for char in text.upper():
@@ -103,22 +103,21 @@ def text_to_bitpattern(text, bit_to_use=1):
         
         # For each of the 3 rows in the character
         for row in char_rows:
-            # Convert pixel pattern to bit values
-            # row is [b0, b1, b2, b3, b4] where 1 = lit, 0 = blank
+            # Convert each pixel in the row to a 4-bit color value
             for pixel in row:
-                if pixel:
-                    # Pixel is on: use the specified bit
-                    bit_value = 1 << bit_to_use  # Create a 4-bit value with only bit_to_use set
-                else:
-                    # Pixel is off: all bits 0
-                    bit_value = 0
-                pattern.append(bit_value)
+                # Create 4-bit pattern where only bit_to_use is set if pixel is on
+                for bit_idx in range(4):
+                    if pixel and bit_idx == bit_to_use:
+                        pattern.append(1)  # This bit is set
+                    else:
+                        pattern.append(0)  # This bit is clear
         
-        # Add spacer column between characters (all zeros for 3 rows)
-        for _ in range(3):
-            pattern.append(0)
+        # Add spacer column between characters (1 column × 3 rows of 4-bit values)
+        for _ in range(3):  # 3 rows
+            for bit_idx in range(4):
+                pattern.append(0)  # All bits 0 (blank spacer)
     
-    # Pad to 64 bits (minimum for display)
+    # Pad to 64 bits minimum
     while len(pattern) < 64:
         pattern.append(0)
     
@@ -135,7 +134,7 @@ def scroll_text(text, scroll_speed=0.08, bit_to_use=1):
     """
     test_rows = list(range(7))  # Rows 0-6
     
-    # Convert text to bit pattern
+    # Convert text to bit pattern (each pixel expanded to 4 bits)
     base_pattern = text_to_bitpattern(text, bit_to_use)
     
     # Create extended pattern for scrolling (wrap around)
@@ -145,6 +144,7 @@ def scroll_text(text, scroll_speed=0.08, bit_to_use=1):
     print(f"SCROLLING TEXT: '{text.upper()}'")
     print(f"{'='*70}")
     print(f"Scrolling text across rows 0-6 using Bit {bit_to_use}...")
+    print(f"Pattern length: {len(base_pattern)} bits")
     print(f"{'='*70}\n")
     
     # Scroll until text exits screen
@@ -161,16 +161,14 @@ def scroll_text(text, scroll_speed=0.08, bit_to_use=1):
             rotated = extended_pattern[window_start:] + extended_pattern[:window_end - len(extended_pattern)]
         
         # Send pattern to shift registers ONCE at this scroll position
+        # Pattern is already expanded to individual bits
         GPIO.output(STB, GPIO.LOW)
-        for b in rotated:
-            # Send 4-bit color value bit-by-bit
-            for bit_idx in range(4):
-                bit_val = (b >> bit_idx) & 1
-                GPIO.output(DATA, GPIO.HIGH if bit_val else GPIO.LOW)
-                GPIO.output(CLK, GPIO.HIGH)
-                time.sleep(0.0001)
-                GPIO.output(CLK, GPIO.LOW)
-                time.sleep(0.0001)
+        for bit in rotated:
+            GPIO.output(DATA, GPIO.HIGH if bit else GPIO.LOW)
+            GPIO.output(CLK, GPIO.HIGH)
+            time.sleep(0.0001)
+            GPIO.output(CLK, GPIO.LOW)
+            time.sleep(0.0001)
         GPIO.output(STB, GPIO.HIGH)
         
         # Multiplex rows while OE is on

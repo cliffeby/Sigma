@@ -1323,19 +1323,21 @@ SIMPLE_CHARS = {
         [0, 1, 0, 1] * 16  # Displays solid - working pattern
     ),
     'I': (
-        [0, 1, 0, 1] * 16  # Displays solid - working pattern
+        # Narrow I: columns 3-4 ON, rest OFF (by repeating the pattern only for those columns)
+        [0, 0, 0, 0, 0, 0, 0, 0,  0, 1, 0, 1,  0, 1, 0, 1,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] * 2
     ),
     'O': (
-        [0, 1, 0, 1] * 16  # Displays solid - working pattern
+        # Ring O: outer columns 1,6 ON (attempt to create a ring)
+        [0, 1, 0, 1,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 1, 0, 1,  0, 0, 0, 0] * 2
     ),
     'L': (
-        [0, 1, 0, 1] * 16  # Displays solid - working pattern
+        [0, 1, 0, 1] * 16
     ),
     'E': (
-        [0, 1, 0, 1] * 16  # Displays solid - working pattern
+        [0, 1, 0, 1] * 16
     ),
     'ALT': (
-        # Alternating: 2 columns ON, 2 columns OFF, repeat
+        # Alternating: 2 columns ON, 2 OFF
         [0, 1, 0, 1, 0, 1, 0, 1,  0, 0, 0, 0, 0, 0, 0, 0,  0, 1, 0, 1, 0, 1, 0, 1,  0, 0, 0, 0, 0, 0, 0, 0] * 2
     ),
 }

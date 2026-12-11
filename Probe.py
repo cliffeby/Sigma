@@ -1366,6 +1366,9 @@ def test_known_working_pattern():
     """Test with the EXACT pattern from Test 2 & 3 that showed visible output."""
     test_rows = list(range(8))
     
+    # Hard reset first to ensure clean state
+    hard_reset()
+    
     print(f"\n{'='*70}")
     print("TEST: Known Working Pattern (from Test 2 & 3)")
     print(f"{'='*70}")

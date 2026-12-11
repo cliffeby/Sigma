@@ -1355,9 +1355,68 @@ SIMPLE_CHARS = {
 }
 
 
+def hard_reset():
+    """Hard reset: clear all pins to safe state."""
+    print("HARD RESET...")
+    GPIO.output(OE, GPIO.LOW)      # Disable output
+    GPIO.output(CLK, GPIO.LOW)      # Clock low
+    GPIO.output(DATA, GPIO.LOW)     # Data low  
+    GPIO.output(STB, GPIO.LOW)      # Strobe low
+    for p in ROW_PINS:
+        GPIO.output(p, GPIO.LOW)    # All row pins low
+    
+    # Send pulse to clear register
+    for _ in range(200):
+        GPIO.output(CLK, GPIO.HIGH)
+        GPIO.output(CLK, GPIO.LOW)
+    
+    print("Reset complete. All pins safe, registers cleared.\n")
+
+
+def test_known_working_pattern():
+    """Test with the EXACT pattern from Test 2 & 3 that showed visible output."""
+    test_rows = list(range(7))
+    
+    print(f"\n{'='*70}")
+    print("TEST: Known Working Pattern (from Test 2 & 3)")
+    print(f"{'='*70}")
+    print("Using pattern: [0, 1, 0, 1] * 16 (64 bits)")
+    print("This is the EXACT pattern that displayed blanking/scrolling squares")
+    print(f"{'='*70}\n")
+    
+    # Exact pattern that worked before
+    pattern = [0, 1, 0, 1] * 16
+    
+    print(f"Pattern length: {len(pattern)} bits")
+    print(f"Pattern: {pattern}")
+    print(f"Sending with send_clean()...")
+    
+    # Use send_clean like Test 2 & 3 did
+    send_clean(pattern)
+    
+    print("Pattern loaded. Display ON for 5 seconds...")
+    
+    GPIO.output(OE, GPIO.HIGH)
+    start_time = time.time()
+    
+    # Multiplex rows
+    while time.time() - start_time < 5:
+        for row in test_rows:
+            set_row(row)
+            time.sleep(0.003)
+    
+    GPIO.output(OE, GPIO.LOW)
+    
+    print("Display OFF. If you saw a square blanking pattern, the display is working!")
+    print("Then character test should also work.")
+
+
 def test_h_pattern_vs_working():
     """Compare H pattern with working pattern to debug why nothing displays."""
     test_rows = list(range(7))
+    
+    # Hard reset first
+    hard_reset()
     
     print(f"\n{'='*70}")
     print("DEBUG: H Pattern vs Working Pattern Comparison")
@@ -1411,6 +1470,9 @@ def display_static_character(char, duration=5, bit_to_use=1):
         bit_to_use: Unused (kept for API compatibility)
     """
     test_rows = list(range(7))  # Rows 0-6
+    
+    # Hard reset first to ensure clean state
+    hard_reset()
     
     char = char.upper()
     if char not in SIMPLE_CHARS:
@@ -1504,6 +1566,8 @@ try:
         if c == "q":
             break
         if c in MENU:
+            # Hard reset before running any test
+            hard_reset()
             MENU[c][1]()
 except KeyboardInterrupt:
     pass

@@ -455,12 +455,72 @@ def slowclk():
     CLK, DATA, STB, OE = saved
 
 
+def mapchain():
+    # Send 4 key patterns to understand chain architecture: total length, bit-to-column mapping, color encoding.
+    global CLK, DATA, STB, OE
+    saved = (CLK, DATA, STB, OE)
+    CLK, DATA, STB, OE = 27, 23, 17, 22
+    for p in (CLK, STB, OE):
+        GPIO.output(p, GPIO.HIGH)
+
+    row = int(input("Which row to test (0-7) [7]: ") or 7)
+    set_row(row)
+
+    patterns = [
+        ("All 1s (160 bits)", [1] * 160),
+        ("Single 1 at position 0 (1 + 159 zeros)", [1] + [0] * 159),
+        ("Single 1 at position 32 (32 zeros + 1 + 127 zeros)", [0] * 32 + [1] + [0] * 127),
+        ("Alternating 10101010... (80 cycles)", [1, 0] * 80),
+    ]
+
+    print("\n" + "="*70)
+    print("CHAIN ARCHITECTURE MAPPING - 4 Test Patterns")
+    print("="*70)
+    print("Each pattern will be sent, then displayed on row", row)
+    print("Observe which columns light, what colors, and in what order.\n")
+
+    results = []
+
+    for pattern_name, bits in patterns:
+        send_clean(bits)
+        GPIO.output(OE, GPIO.HIGH)
+        
+        print(f"\nPattern: {pattern_name}")
+        print(f"Bits: {len(bits)} total")
+        print("-" * 70)
+        
+        # Ask user to observe and describe
+        observation = input("Panel-by-panel (1-8): describe which columns are lit and what colors. Enter: ").strip()
+        results.append((pattern_name, observation))
+        
+        time.sleep(0.5)
+
+    # Print summary
+    print("\n" + "="*70)
+    print("CHAIN ARCHITECTURE MAPPING RESULTS")
+    print("="*70)
+    for pattern, observation in results:
+        print(f"\n{pattern}:")
+        print(f"  → {observation}")
+    
+    print("\n" + "="*70)
+    print("Analysis questions:")
+    print("  1. Which pattern lit the most columns? (reveals chain length)")
+    print("  2. Which column was the single 1 at position 0? (reveals mapping)")
+    print("  3. Which column was the single 1 at position 32? (confirms mapping)")
+    print("  4. What was the alternating pattern? (reveals color encoding)")
+    print("="*70)
+
+    GPIO.output(OE, GPIO.LOW)
+    CLK, DATA, STB, OE = saved
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain)}
 
 try:
     while True:

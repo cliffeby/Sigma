@@ -1453,6 +1453,47 @@ def test_h_pattern_vs_working():
     print("TEST 2 complete. Did you see an H shape?\n")
 
 
+def test_row7_isolation():
+    """Isolate whether row 7 causes Panel Four alternation."""
+    hard_reset()
+    
+    print(f"\n{'='*70}")
+    print("DEBUG: Row 7 Isolation Test")
+    print(f"{'='*70}\n")
+    
+    pattern = [0, 1, 0, 1] * 16
+    print(f"Pattern: {pattern}\n")
+    
+    # Test 1: Rows 0-6 only (original range)
+    print("TEST 1: Rows 0-6 only (5 seconds)...")
+    test_rows_1 = list(range(7))
+    send_clean(pattern)
+    GPIO.output(OE, GPIO.HIGH)
+    start_time = time.time()
+    while time.time() - start_time < 5:
+        for row in test_rows_1:
+            set_row(row)
+            time.sleep(0.010)
+    GPIO.output(OE, GPIO.LOW)
+    print("TEST 1 complete. Check Panel Four status.\n")
+    
+    time.sleep(1)
+    
+    # Test 2: Rows 0-7 (with row 7)
+    print("TEST 2: Rows 0-7 (with row 7) - 5 seconds...")
+    test_rows_2 = list(range(8))
+    send_clean(pattern)
+    GPIO.output(OE, GPIO.HIGH)
+    start_time = time.time()
+    while time.time() - start_time < 5:
+        for row in test_rows_2:
+            set_row(row)
+            time.sleep(0.010)
+    GPIO.output(OE, GPIO.LOW)
+    print("TEST 2 complete. Check Panel Four status.\n")
+    print("Compare: Does Panel Four behave differently between Test 1 and Test 2?")
+
+
 def display_static_character(char, duration=5, bit_to_use=1):
     """Display a single character statically on all rows.
     
@@ -1557,7 +1598,7 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "27": ("static character: display single letter permanently", static_character_interactive)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive)}
 
 try:
     while True:

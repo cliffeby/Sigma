@@ -1364,7 +1364,7 @@ def hard_reset():
 
 def test_known_working_pattern():
     """Test with the EXACT pattern from Test 2 & 3 that showed visible output."""
-    test_rows = list(range(7))
+    test_rows = list(range(8))
     
     print(f"\n{'='*70}")
     print("TEST: Known Working Pattern (from Test 2 & 3)")
@@ -1402,7 +1402,7 @@ def test_known_working_pattern():
 
 def test_h_pattern_vs_working():
     """Compare H pattern with working pattern to debug why nothing displays."""
-    test_rows = list(range(7))
+    test_rows = list(range(8))
     
     # Hard reset first
     hard_reset()

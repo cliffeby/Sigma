@@ -755,7 +755,78 @@ def production_test():
     GPIO.output(OE, GPIO.LOW)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test)}
+def row_consistency_check():
+    # Quick validation: test 3 key patterns on each row (0-7) to verify encoding consistency.
+    # If Row 7 encoding works, we need to confirm all other rows follow the same rules.
+    
+    patterns = [
+        ("Bit 0 only (YELLOW)", [1, 0, 0, 0] * 16),  # Should be all yellow
+        ("Bits 1+3 (complex)", [0, 1, 0, 1] * 16),   # Should show red/green/yellow mix
+        ("Bits 1+2+3 (red marker)", [0, 1, 1, 1] * 16),  # Should have all-red panel 4
+    ]
+    
+    print("\n" + "="*70)
+    print("ROW CONSISTENCY CHECK")
+    print("="*70)
+    print("Testing 3 key patterns on each row (0-7) to verify encoding is consistent.")
+    print("If all rows match, encoding is row-independent and production-ready.")
+    print("="*70)
+    
+    all_results = {}
+    
+    for row in range(8):
+        set_row(row)
+        all_results[row] = []
+        
+        print(f"\n{'='*70}")
+        print(f"ROW {row}")
+        print(f"{'='*70}")
+        
+        for pattern_name, bits in patterns:
+            full_bits = bits[:64]
+            
+            send_clean(full_bits)
+            GPIO.output(OE, GPIO.HIGH)
+            
+            print(f"\n  {pattern_name}")
+            print(f"  Sending: {bits[:8]}...")
+            print(f"  Visible for 3 seconds - observe carefully")
+            
+            time.sleep(3)
+            
+            GPIO.output(OE, GPIO.LOW)
+            
+            observation = input(f"  Result for Row {row}, Pattern '{pattern_name}': ").strip()
+            all_results[row].append((pattern_name, observation))
+            
+            time.sleep(0.2)
+    
+    # Print summary
+    print("\n" + "="*70)
+    print("CONSISTENCY CHECK RESULTS")
+    print("="*70)
+    
+    for row in range(8):
+        print(f"\n--- ROW {row} ---")
+        for pattern_name, observation in all_results[row]:
+            print(f"  {pattern_name}:")
+            print(f"    → {observation}")
+    
+    print("\n" + "="*70)
+    print("VALIDATION CHECKLIST")
+    print("="*70)
+    print("Compare each row's results with Row 7 (our baseline):")
+    print("  ✓ Bit 0 only → All yellow on all rows?")
+    print("  ✓ Bits 1+3 → Complex mix on all rows?")
+    print("  ✓ Bits 1+2+3 → All-red panel 4 on all rows?")
+    print("\nIf all rows match Row 7 pattern, encoding is CONSISTENT.")
+    print("If any row differs, there may be row-specific quirks or wiring issues.")
+    print("="*70)
+    
+    GPIO.output(OE, GPIO.LOW)
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check)}
 
 try:
     while True:

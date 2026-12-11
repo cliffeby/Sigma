@@ -1557,7 +1557,7 @@ def display_row_based_character(char='I', duration=5):
         # Cycle through only the active rows
         for row in active_rows:
             set_row(row)
-            time.sleep(0.010)  # 10ms per row
+            time.sleep(0.002)  # 2ms per row - much faster for stable appearance
     
     GPIO.output(OE, GPIO.LOW)
     print(f"Display complete!")

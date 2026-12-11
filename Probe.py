@@ -608,7 +608,85 @@ def color_decoder():
     GPIO.output(OE, GPIO.LOW)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder)}
+def pattern_verifier():
+    # Test specific bit patterns to verify the encoding rules we discovered.
+    # Send patterns that should produce predictable colors.
+    
+    row = int(input("Which row to test (0-7) [7]: ") or 7)
+    set_row(row)
+    
+    # Based on our findings:
+    # - Bit 0 alone → YELLOW (dominates)
+    # - Bit 1 alone → YELLOW (simple)
+    # - Bit 3 alone → complex mix
+    # - Bits 1+3 → complex mix (bit 3 shows through)
+    # - Bits 1+2+3 → complex mix with ALL RED in panel 4
+    
+    patterns = [
+        ("All zeros (baseline, should be blank)", [0] * 64),
+        ("All ones (all bits set)", [1] * 64),
+        ("Bit 0 only (should be YELLOW)", [1, 0, 0, 0] * 16),
+        ("Bit 1 only (should be YELLOW)", [0, 1, 0, 0] * 16),
+        ("Bit 3 only (should be complex RED/GREEN/YELLOW mix)", [0, 0, 0, 1] * 16),
+        ("Bits 1+3 (should enable bit 3 effects)", [0, 1, 0, 1] * 16),
+        ("Bits 1+2+3 (should give complex mix with red panel 4)", [0, 1, 1, 1] * 16),
+        ("Alternating: Bit 0 vs Bits 1+3", [1, 0, 0, 1] * 16),  # Alternates between bit-0-dominant and bit-3-enabled
+    ]
+    
+    print("\n" + "="*70)
+    print("PATTERN VERIFIER - Verify Encoding Rules")
+    print("="*70)
+    print(f"Testing on row {row}")
+    print("Each pattern displays for 5 seconds.")
+    print("="*70)
+    
+    results = []
+    
+    for desc, bits in patterns:
+        full_bits = bits[:64]
+        
+        send_clean(full_bits)
+        GPIO.output(OE, GPIO.HIGH)
+        
+        print(f"\n{desc}")
+        print(f"Bit pattern (repeating): {bits[:4]}")
+        print(f"Full pattern:  {' '.join(map(str, full_bits))}")
+        print("-" * 70)
+        print("DISPLAY VISIBLE FOR 5 SECONDS - Observe the final settled pattern.")
+        
+        time.sleep(5)
+        
+        print("Pattern settled. Describe what you see.")
+        observation = input("Panel-by-panel (1-8) describe: which columns are lit and what colors: ").strip()
+        results.append((desc, observation))
+        
+        GPIO.output(OE, GPIO.LOW)
+        time.sleep(0.3)
+    
+    # Print summary
+    print("\n" + "="*70)
+    print("PATTERN VERIFIER RESULTS")
+    print("="*70)
+    for desc, observation in results:
+        print(f"\n{desc}:")
+        print(f"  → {observation}")
+    
+    print("\n" + "="*70)
+    print("Verification checklist:")
+    print("  ✓ All zeros → blank or minimal")
+    print("  ✓ All ones → specific pattern (all bits set)")
+    print("  ✓ Bit 0 only → YELLOW")
+    print("  ✓ Bit 1 only → YELLOW")
+    print("  ✓ Bit 3 only → complex mix")
+    print("  ✓ Bits 1+3 → different from bit 1 or 3 alone")
+    print("  ✓ Bits 1+2+3 → RED in panel 4")
+    print("  ✓ Alternating patterns → show transition between colors")
+    print("="*70)
+    
+    GPIO.output(OE, GPIO.LOW)
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier)}
 
 try:
     while True:

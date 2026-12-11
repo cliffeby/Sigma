@@ -1359,6 +1359,15 @@ def hard_reset():
         GPIO.output(CLK, GPIO.HIGH)
         GPIO.output(CLK, GPIO.LOW)
     
+    # Extra: pulse STB to latch whatever's in the register
+    GPIO.output(STB, GPIO.HIGH)
+    time.sleep(0.001)
+    GPIO.output(STB, GPIO.LOW)
+    time.sleep(0.001)
+    
+    # Ensure OE is definitely LOW
+    GPIO.output(OE, GPIO.LOW)
+    
     print("Reset complete. All pins safe, registers cleared.\n")
 
 

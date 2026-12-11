@@ -915,7 +915,84 @@ def row7_character_test():
     GPIO.output(OE, GPIO.LOW)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test)}
+def production_row_color_decoder():
+    # Re-run full color decoder on Row 0 (representative of production rows 0-6).
+    # Rows 0-6 show different encoding than Row 7, so we need the correct bit mappings.
+    
+    row = 0  # Test on Row 0 (represents Rows 0-6)
+    set_row(row)
+    
+    patterns = [
+        ("Bit 0 only", [1, 0, 0, 0] * 16),
+        ("Bit 1 only", [0, 1, 0, 0] * 16),
+        ("Bit 2 only", [0, 0, 1, 0] * 16),
+        ("Bit 3 only", [0, 0, 0, 1] * 16),
+        ("Bits 0+1", [1, 1, 0, 0] * 16),
+        ("Bits 0+2", [1, 0, 1, 0] * 16),
+        ("Bits 0+3", [1, 0, 0, 1] * 16),
+        ("Bits 1+2", [0, 1, 1, 0] * 16),
+        ("Bits 1+3", [0, 1, 0, 1] * 16),
+        ("Bits 2+3", [0, 0, 1, 1] * 16),
+        ("Bits 0+1+2", [1, 1, 1, 0] * 16),
+        ("Bits 0+1+3", [1, 1, 0, 1] * 16),
+        ("Bits 0+2+3", [1, 0, 1, 1] * 16),
+        ("Bits 1+2+3", [0, 1, 1, 1] * 16),
+        ("All bits 0+1+2+3", [1, 1, 1, 1] * 16),
+    ]
+    
+    print("\n" + "="*70)
+    print("PRODUCTION ROW COLOR DECODER - Row 0 (Rows 0-6 Baseline)")
+    print("="*70)
+    print("Full 15-bit combination test on Row 0 to establish production encoding.")
+    print("Rows 0-6 show DIFFERENT encoding than Row 7, so this is essential.")
+    print("Each pattern displays for 5 seconds.")
+    print("="*70)
+    
+    results = []
+    
+    for desc, bits in patterns:
+        full_bits = bits[:64]
+        
+        send_clean(full_bits)
+        GPIO.output(OE, GPIO.HIGH)
+        
+        print(f"\n{desc}")
+        print(f"Pattern (repeating): {bits[:4]}")
+        print(f"Full 64-bit pattern:  {' '.join(map(str, full_bits))}")
+        print("-" * 70)
+        print("DISPLAY VISIBLE FOR 5 SECONDS - Observe the final settled pattern.")
+        
+        time.sleep(5)
+        
+        print("Pattern settled. Describe the FINAL STABLE colors you see.")
+        observation = input("Panel-by-panel (1-8) describe: which columns are lit and what colors: ").strip()
+        results.append((desc, observation))
+        
+        GPIO.output(OE, GPIO.LOW)
+        time.sleep(0.3)
+    
+    # Print summary
+    print("\n" + "="*70)
+    print("PRODUCTION ROW COLOR DECODER RESULTS")
+    print("="*70)
+    for desc, observation in results:
+        print(f"\n{desc}:")
+        print(f"  → {observation}")
+    
+    print("\n" + "="*70)
+    print("Analysis:")
+    print("  1. Bit 0 → ? (Row 7 had yellow, Row 0 had blank)")
+    print("  2. Bit 1 → ?")
+    print("  3. Bit 2 → ?")
+    print("  4. Bit 3 → ? (Row 7 had complex mix, Row 0 had different pattern)")
+    print("  5. What colors appear for 2-bit and 3-bit combinations?")
+    print("  6. How does Row 0 encoding differ from Row 7?")
+    print("="*70)
+    
+    GPIO.output(OE, GPIO.LOW)
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder)}
 
 try:
     while True:

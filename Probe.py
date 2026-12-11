@@ -1447,7 +1447,7 @@ def display_static_character(char, duration=5, bit_to_use=1):
     """Display a single character statically on all rows.
     
     Args:
-        char: Single character to display ('H', 'I', 'O')
+        char: Single character to display ('H', 'I', 'O', 'TEST', 'ALT')
         duration: How long to display in seconds
         bit_to_use: Unused (kept for API compatibility)
     """
@@ -1458,7 +1458,8 @@ def display_static_character(char, duration=5, bit_to_use=1):
     
     char = char.upper()
     if char not in SIMPLE_CHARS:
-        print(f"Character '{char}' not supported. Try H, I, or O")
+        print(f"Character '{char}' not supported. Try H, I, O, TEST, or ALT")
+        print(f"Available: {', '.join(SIMPLE_CHARS.keys())}")
         return
     
     pattern = list(SIMPLE_CHARS[char])  # Convert tuple to list
@@ -1468,13 +1469,17 @@ def display_static_character(char, duration=5, bit_to_use=1):
     print(f"{'='*70}")
     print(f"Character will display for {duration} seconds on all rows...")
     print(f"Pattern length: {len(pattern)} bits")
+    print(f"Pattern type: {type(SIMPLE_CHARS[char])}")
     print(f"{'='*70}\n")
     
+    # Raw pattern debug
+    print(f"Raw pattern:\n{pattern}\n")
+    
     print(f"Pattern ({len(pattern)} bits):")
-    for i in range(0, len(pattern), 4):
+    for i in range(0, min(len(pattern), 64), 4):
         col_num = i // 4
         col_pattern = pattern[i:i+4]
-        is_on = "ON" if col_pattern == [0, 1, 0, 1] else "OFF"
+        is_on = "ON" if col_pattern == [0, 1, 0, 1] else f"{''.join(map(str, col_pattern))}"
         print(f"  Bits {i:2d}-{i+3:2d}: {col_pattern} → Column {col_num}: {is_on}")
     
     ones_count = sum(pattern)
@@ -1487,12 +1492,14 @@ def display_static_character(char, duration=5, bit_to_use=1):
     # Diagnostic: Compare with known working pattern
     working_pattern = [0, 1, 0, 1] * 16
     print(f"\nDIAGNOSTIC:")
-    print(f"  Known working pattern: {working_pattern}")
-    print(f"  Current pattern:       {pattern}")
+    print(f"  Working pattern (first 20): {working_pattern[:20]}")
+    print(f"  Current pattern (first 20): {pattern[:20]}")
     print(f"  Patterns identical? {pattern == working_pattern}")
     
     # Send pattern using send_clean (which flushes the chain with 160 leading zeros)
-    print(f"\nSending pattern to shift register (with chain flush)...")
+    print(f"\nSending {len(pattern)} bits to shift register (with 160 leading zeros)...")
+    full_send = [0] * 160 + list(pattern)
+    print(f"Total bits being sent: {len(full_send)}")
     send_clean(pattern)
     
     print("Pattern loaded. Display ON...")

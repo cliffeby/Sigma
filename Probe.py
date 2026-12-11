@@ -1315,59 +1315,79 @@ def production_text_display():
     GPIO.output(OE, GPIO.LOW)
 
 
+# Simple character patterns for 8-column display (64 bits = 16 × 4-bit groups)
+# Each character is represented as 64 bits where [0,1,0,1] = ON, [0,0,0,0] = OFF
+SIMPLE_CHARS = {
+    'H': [
+        0, 1, 0, 1,  # Column 0: Bits 1+3 ON
+        0, 0, 0, 0,  # Column 1: OFF
+        0, 1, 0, 1,  # Column 2: Bits 1+3 ON  
+        0, 1, 0, 1,  # Column 3: Bits 1+3 ON (middle bar)
+        0, 1, 0, 1,  # Column 4: Bits 1+3 ON (middle bar)
+        0, 0, 0, 0,  # Column 5: OFF
+        0, 1, 0, 1,  # Column 6: Bits 1+3 ON
+        0, 0, 0, 0,  # Column 7: OFF
+    ],
+    'I': [
+        0, 0, 0, 0,  # Column 0: OFF
+        0, 1, 0, 1,  # Column 1: Bits 1+3 ON
+        0, 1, 0, 1,  # Column 2: Bits 1+3 ON
+        0, 1, 0, 1,  # Column 3: Bits 1+3 ON
+        0, 1, 0, 1,  # Column 4: Bits 1+3 ON
+        0, 1, 0, 1,  # Column 5: Bits 1+3 ON
+        0, 0, 0, 0,  # Column 6: OFF
+        0, 0, 0, 0,  # Column 7: OFF
+    ],
+    'O': [
+        0, 0, 0, 0,  # Column 0: OFF
+        0, 1, 0, 1,  # Column 1: Bits 1+3 ON
+        0, 1, 0, 1,  # Column 2: Bits 1+3 ON
+        0, 1, 0, 1,  # Column 3: Bits 1+3 ON
+        0, 1, 0, 1,  # Column 4: Bits 1+3 ON
+        0, 1, 0, 1,  # Column 5: Bits 1+3 ON
+        0, 0, 0, 0,  # Column 6: OFF
+        0, 0, 0, 0,  # Column 7: OFF
+    ],
+}
+
+
 def display_static_character(char, duration=5, bit_to_use=1):
     """Display a single character statically on all rows.
     
     Args:
-        char: Single character to display (uppercase A-Z, default 'H')
+        char: Single character to display ('H', 'I', 'O')
         duration: How long to display in seconds
-        bit_to_use: Which bit (0-3) to use for character pixels (default=1 for RED)
+        bit_to_use: Unused (kept for API compatibility)
     """
     test_rows = list(range(7))  # Rows 0-6
     
     char = char.upper()
-    if char not in FONT_5x3:
-        char = 'H'  # Fallback
+    if char not in SIMPLE_CHARS:
+        print(f"Character '{char}' not supported. Try H, I, or O")
+        return
+    
+    pattern = SIMPLE_CHARS[char]
     
     print(f"\n{'='*70}")
     print(f"DISPLAYING CHARACTER: '{char}'")
     print(f"{'='*70}")
+    print(f"Character will display for {duration} seconds on all rows...")
+    print(f"Using pre-defined pattern for 8-column display")
+    print(f"{'='*70}\n")
     
-    # Get the character's 5x3 pixel pattern
-    char_rows = FONT_5x3[char]
-    
-    print(f"Character rows from font:")
-    for i, row in enumerate(char_rows):
-        print(f"  Row {i}: {row}")
-    
-    # Build a simpler pattern: use the KNOWN WORKING pattern (Bits 1+3)
-    # We know [0, 1, 0, 1] works on the display
-    # So for each pixel: ON = [0, 1, 0, 1], OFF = [0, 0, 0, 0]
-    pattern = []
-    
-    for row_idx, row in enumerate(char_rows):
-        for pixel in row:
-            if pixel:
-                # Pixel ON: use working pattern Bits 1+3
-                pattern.extend([0, 1, 0, 1])
-            else:
-                # Pixel OFF: all zeros
-                pattern.extend([0, 0, 0, 0])
-    
-    # Pad to 64 bits
-    while len(pattern) < 64:
-        pattern.append(0)
-    pattern = pattern[:64]
-    
-    print(f"\nFinal pattern ({len(pattern)} bits):")
+    print(f"Pattern ({len(pattern)} bits):")
     for i in range(0, len(pattern), 4):
-        print(f"  Bits {i:2d}-{i+3:2d}: {pattern[i:i+4]}")
+        col_num = i // 4
+        col_pattern = pattern[i:i+4]
+        is_on = "ON" if col_pattern == [0, 1, 0, 1] else "OFF"
+        print(f"  Column {col_num}: {col_pattern} → {is_on}")
     
     ones_count = sum(pattern)
     print(f"\nTotal 1s in pattern: {ones_count}/{len(pattern)}")
     
     if ones_count == 0:
         print("⚠ WARNING: Pattern is all zeros! Nothing will display!")
+        return
     
     # Send pattern to shift registers
     print(f"\nSending pattern to shift register...")
@@ -1393,7 +1413,6 @@ def display_static_character(char, duration=5, bit_to_use=1):
     GPIO.output(OE, GPIO.LOW)
     
     print(f"Display OFF. Test complete!")
-    GPIO.output(OE, GPIO.LOW)
 
 
 def static_character_interactive():

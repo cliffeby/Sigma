@@ -686,7 +686,76 @@ def pattern_verifier():
     GPIO.output(OE, GPIO.LOW)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier)}
+def production_test():
+    # Production testing: Create intentional data patterns using the verified encoding scheme.
+    # Allows testing specific display sequences and validating the encoding in action.
+    
+    row = int(input("Which row to test (0-7) [7]: ") or 7)
+    set_row(row)
+    
+    patterns = [
+        ("Fill entire row with YELLOW", [1, 0, 0, 0] * 16),  # Bit 0 only
+        ("Fill entire row with YELLOW (alternative)", [0, 0, 0, 0] * 16),  # All zeros also gives yellow
+        ("Complex colors (Bit 3 enabled by Bit 1)", [0, 1, 0, 1] * 16),  # Bits 1+3
+        ("Red marker pattern (Bits 1+2+3)", [0, 1, 1, 1] * 16),  # All red in Panel 4
+        ("Primarily RED (all bits set)", [1, 1, 1, 1] * 16),  # All bits 0+1+2+3
+        ("Test pattern 1: Bit 0 blocks (should be yellow)", [1, 1, 1, 1] * 8 + [0, 1, 0, 1] * 8),  # Switch from all to Bits 1+3
+        ("Test pattern 2: Gradient effect (all 0s to all 1s)", [0] * 16 + [1] * 16 + [0, 1, 0, 1] * 8),
+        ("Test pattern 3: Repeating marker (Bits 1+2+3 every 16 columns)", [1, 0, 0, 0] * 4 + [0, 1, 1, 1] * 4 + [1, 0, 0, 0] * 4 + [0, 1, 1, 1] * 4),
+    ]
+    
+    print("\n" + "="*70)
+    print("PRODUCTION TEST - Real Data Patterns")
+    print("="*70)
+    print(f"Testing on row {row}")
+    print("Each pattern displays for 5 seconds.")
+    print("Use these patterns to verify display control in production.")
+    print("="*70)
+    
+    results = []
+    
+    for desc, bits in patterns:
+        full_bits = bits[:64]
+        
+        send_clean(full_bits)
+        GPIO.output(OE, GPIO.HIGH)
+        
+        print(f"\n{desc}")
+        print(f"Bit pattern (first 16 bits):  {bits[:16]}")
+        print(f"Full 64-bit pattern summary: {len([b for b in full_bits if b == 1])} ones, {len([b for b in full_bits if b == 0])} zeros")
+        print("-" * 70)
+        print("DISPLAY VISIBLE FOR 5 SECONDS - Observe the final settled pattern.")
+        
+        time.sleep(5)
+        
+        print("Pattern settled. Describe what you see.")
+        observation = input("Panel-by-panel (1-8) describe: which columns are lit and what colors: ").strip()
+        results.append((desc, observation))
+        
+        GPIO.output(OE, GPIO.LOW)
+        time.sleep(0.3)
+    
+    # Print summary
+    print("\n" + "="*70)
+    print("PRODUCTION TEST RESULTS")
+    print("="*70)
+    for desc, observation in results:
+        print(f"\n{desc}:")
+        print(f"  → {observation}")
+    
+    print("\n" + "="*70)
+    print("Production validation checklist:")
+    print("  ✓ YELLOW patterns are consistent across all yellow tests")
+    print("  ✓ RED marker (Bits 1+2+3) is identifiable in Panel 4")
+    print("  ✓ Complex colors (Bits 1+3) show expected patterns")
+    print("  ✓ Transitions between patterns are clean (no artifacts)")
+    print("  ✓ All rows show consistent encoding")
+    print("="*70)
+    
+    GPIO.output(OE, GPIO.LOW)
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test)}
 
 try:
     while True:

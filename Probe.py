@@ -1352,6 +1352,9 @@ SIMPLE_CHARS = {
          0, 0, 0, 0]  # Column 7: OFF
         * 2
     ),
+    'TEST': (
+        [0, 0, 1, 0] * 16  # All bits except bit 2 (GREEN only)
+    ),
 }
 
 

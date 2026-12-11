@@ -1320,40 +1320,19 @@ def production_text_display():
 # Pattern: 8 columns × 4 bits = 32 bits, repeated to 64 bits for full display width
 SIMPLE_CHARS = {
     'H': (
-        [0, 1, 0, 1,  # Column 0: Bits 1+3 ON
-         0, 0, 0, 0,  # Column 1: OFF
-         0, 1, 0, 1,  # Column 2: Bits 1+3 ON  
-         0, 1, 0, 1,  # Column 3: Bits 1+3 ON (middle bar)
-         0, 1, 0, 1,  # Column 4: Bits 1+3 ON (middle bar)
-         0, 0, 0, 0,  # Column 5: OFF
-         0, 1, 0, 1,  # Column 6: Bits 1+3 ON
-         0, 0, 0, 0]  # Column 7: OFF
-        * 2  # Repeat pattern twice to fill 64 bits
+        [0, 1, 0, 1] * 16  # Same as working pattern for now - baseline
     ),
     'I': (
-        [0, 0, 0, 0,  # Column 0: OFF
-         0, 1, 0, 1,  # Column 1: Bits 1+3 ON
-         0, 1, 0, 1,  # Column 2: Bits 1+3 ON
-         0, 1, 0, 1,  # Column 3: Bits 1+3 ON
-         0, 1, 0, 1,  # Column 4: Bits 1+3 ON
-         0, 1, 0, 1,  # Column 5: Bits 1+3 ON
-         0, 0, 0, 0,  # Column 6: OFF
-         0, 0, 0, 0]  # Column 7: OFF
-        * 2
+        [0, 1, 0, 1] * 16  # Same as working pattern
     ),
     'O': (
-        [0, 0, 0, 0,  # Column 0: OFF
-         0, 1, 0, 1,  # Column 1: Bits 1+3 ON
-         0, 1, 0, 1,  # Column 2: Bits 1+3 ON
-         0, 1, 0, 1,  # Column 3: Bits 1+3 ON
-         0, 1, 0, 1,  # Column 4: Bits 1+3 ON
-         0, 1, 0, 1,  # Column 5: Bits 1+3 ON
-         0, 0, 0, 0,  # Column 6: OFF
-         0, 0, 0, 0]  # Column 7: OFF
-        * 2
+        [0, 1, 0, 1] * 16  # Same as working pattern
     ),
     'TEST': (
         [0, 0, 1, 0] * 16  # All bits except bit 2 (GREEN only)
+    ),
+    'ALT': (
+        [0, 1, 0, 1,  0, 0, 0, 0,  0, 1, 0, 1,  0, 0, 0, 0] * 4  # Alternating ON/OFF pattern
     ),
 }
 

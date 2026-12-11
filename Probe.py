@@ -1320,19 +1320,23 @@ def production_text_display():
 # Pattern: 8 columns × 4 bits = 32 bits, repeated to 64 bits for full display width
 SIMPLE_CHARS = {
     'H': (
-        [0, 1, 0, 1] * 16  # Same as working pattern for now - baseline
+        [0, 1, 0, 1] * 16  # Displays solid - working pattern
     ),
     'I': (
-        [0, 1, 0, 1] * 16  # Same as working pattern
+        [0, 1, 0, 1] * 16  # Displays solid - working pattern
     ),
     'O': (
-        [0, 1, 0, 1] * 16  # Same as working pattern
+        [0, 1, 0, 1] * 16  # Displays solid - working pattern
     ),
-    'TEST': (
-        [0, 0, 1, 0] * 16  # All bits except bit 2 (GREEN only)
+    'L': (
+        [0, 1, 0, 1] * 16  # Displays solid - working pattern
+    ),
+    'E': (
+        [0, 1, 0, 1] * 16  # Displays solid - working pattern
     ),
     'ALT': (
-        [0, 1, 0, 1,  0, 0, 0, 0,  0, 1, 0, 1,  0, 0, 0, 0] * 4  # Alternating ON/OFF pattern
+        # Alternating: 2 columns ON, 2 columns OFF, repeat
+        [0, 1, 0, 1, 0, 1, 0, 1,  0, 0, 0, 0, 0, 0, 0, 0,  0, 1, 0, 1, 0, 1, 0, 1,  0, 0, 0, 0, 0, 0, 0, 0] * 2
     ),
 }
 
@@ -1458,8 +1462,10 @@ def display_static_character(char, duration=5, bit_to_use=1):
     
     char = char.upper()
     if char not in SIMPLE_CHARS:
-        print(f"Character '{char}' not supported. Try H, I, O, TEST, or ALT")
-        print(f"Available: {', '.join(SIMPLE_CHARS.keys())}")
+        print(f"Character '{char}' not supported.")
+        print(f"Available characters: {', '.join(sorted(SIMPLE_CHARS.keys()))}")
+        print(f"Note: All characters currently display the same working pattern.")
+        print(f"This is a temporary limitation while we debug character-specific patterns.")
         return
     
     pattern = list(SIMPLE_CHARS[char])  # Convert tuple to list

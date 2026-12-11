@@ -278,12 +278,34 @@ def invtest():
     CLK, DATA, STB, OE = saved
 
 
+def sinprobe():
+    # Find what gates U7 pin 2 (SIN): vary the row pins and J2-4 (DATA) statically, read pin 2 each time.
+    global CLK, DATA, STB, OE
+    saved = (CLK, DATA, STB, OE)
+    CLK, DATA, STB, OE = 27, 23, 17, 22
+    for p in (CLK, STB, OE):
+        GPIO.output(p, GPIO.HIGH)
+    rows = [5, 6, 13, 19]
+    configs = [("all four row pins HIGH", [1, 1, 1, 1]), ("all four row pins LOW", [0, 0, 0, 0])]
+    for i, (gpio, j2) in enumerate(zip(rows, (1, 3, 5, 6))):
+        lv = [1, 1, 1, 1]
+        lv[i] = 0
+        configs.append((f"only J2-{j2} (GPIO{gpio}) LOW, others HIGH", lv))
+    for label, lv in configs:
+        for g, v in zip(rows, lv):
+            GPIO.output(g, GPIO.HIGH if v else GPIO.LOW)
+        for d in (1, 0):
+            GPIO.output(DATA, GPIO.HIGH if d else GPIO.LOW)
+            input(f"{label}; J2-4 (DATA) {'HIGH' if d else 'LOW'}: voltage on U7 pin 2? Enter...")
+    CLK, DATA, STB, OE = saved
+
+
 def clear():
     send([0] * 128)
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe)}
 
 try:
     while True:

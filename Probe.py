@@ -458,11 +458,13 @@ def slowclk():
 def mapchain():
     # Send 4 key patterns to understand chain architecture: total length, bit-to-column mapping, color encoding.
     # HOLD each pattern visible for 3 seconds so you can observe and describe.
+    # Use VERIFIED BASELINE pins: CLK=23, DATA=22, STB=27, OE=17
     global CLK, DATA, STB, OE
     saved = (CLK, DATA, STB, OE)
-    CLK, DATA, STB, OE = 27, 23, 17, 22
-    for p in (CLK, STB, OE):
-        GPIO.output(p, GPIO.HIGH)
+    # Already using baseline, so no remap needed
+    GPIO.output(CLK, GPIO.HIGH)
+    GPIO.output(STB, GPIO.HIGH)
+    GPIO.output(OE, GPIO.LOW)  # Start with display off
 
     row = int(input("Which row to test (0-7) [7]: ") or 7)
     set_row(row)

@@ -406,6 +406,9 @@ def slowclk():
     for p in (CLK, STB, OE):
         GPIO.output(p, GPIO.HIGH)
 
+    # Clear the shift register to start with known state
+    send_clean([0] * 160)
+
     rows_to_test = int(input("How many different row selections to test (1-4) [2]: ") or 2)
     row_selections = []
     for _ in range(rows_to_test):

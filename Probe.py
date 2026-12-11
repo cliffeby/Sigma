@@ -1319,26 +1319,26 @@ def production_text_display():
 # Need 64 bits total (the display is 16 "4-bit units" wide, or we pad an 8-column pattern)
 # Pattern: 8 columns × 4 bits = 32 bits, repeated to 64 bits for full display width
 SIMPLE_CHARS = {
-    'H': (
-        [0, 1, 0, 1] * 16  # Displays solid - working pattern
+    'RED': (
+        [0, 1, 0, 0] * 16  # Red solid
     ),
-    'I': (
-        # Narrow I: columns 3-4 ON, rest OFF (by repeating the pattern only for those columns)
-        [0, 0, 0, 0, 0, 0, 0, 0,  0, 1, 0, 1,  0, 1, 0, 1,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] * 2
+    'GREEN': (
+        [0, 0, 1, 0] * 16  # Green solid
     ),
-    'O': (
-        # Ring O: outer columns 1,6 ON (attempt to create a ring)
-        [0, 1, 0, 1,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 1, 0, 1,  0, 0, 0, 0] * 2
+    'BLUE': (
+        [0, 0, 0, 1] * 16  # Blue solid
     ),
-    'L': (
-        [0, 1, 0, 1] * 16
+    'YELLOW': (
+        [1, 0, 0, 0] * 16  # Yellow solid
     ),
-    'E': (
-        [0, 1, 0, 1] * 16
+    'MAGENTA': (
+        [0, 1, 0, 1] * 16  # Red + Blue = Magenta
     ),
-    'ALT': (
-        # Alternating: 2 columns ON, 2 OFF
-        [0, 1, 0, 1, 0, 1, 0, 1,  0, 0, 0, 0, 0, 0, 0, 0,  0, 1, 0, 1, 0, 1, 0, 1,  0, 0, 0, 0, 0, 0, 0, 0] * 2
+    'CYAN': (
+        [0, 0, 1, 1] * 16  # Green + Blue = Cyan
+    ),
+    'WHITE': (
+        [1, 1, 1, 1] * 16  # All bits = White
     ),
 }
 

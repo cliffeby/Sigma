@@ -48,6 +48,146 @@ def send_clean(bits):
     send([0] * 160 + list(bits))
 
 
+# Simple 5x3 font - each character is 5 columns wide, 3 rows tall
+# Format: character -> 3 rows of 5-bit patterns (each row is a 5-bit column index)
+# Using Bit 1 (RED) for character pixels
+FONT_5x3 = {
+    ' ': [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],  # Space
+    'H': [[1, 0, 0, 0, 1], [1, 0, 0, 0, 1], [1, 1, 1, 1, 1]],  # H
+    'I': [[1, 1, 1, 1, 1], [0, 0, 1, 0, 0], [1, 1, 1, 1, 1]],  # I
+    'L': [[1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 1, 1, 1, 1]],  # L
+    'O': [[0, 1, 1, 1, 0], [1, 0, 0, 0, 1], [0, 1, 1, 1, 0]],  # O
+    'P': [[1, 1, 1, 1, 0], [1, 0, 0, 0, 1], [1, 1, 1, 1, 0]],  # P (without descender)
+    'E': [[1, 1, 1, 1, 1], [1, 0, 0, 0, 0], [1, 1, 1, 1, 1]],  # E
+    'U': [[1, 0, 0, 0, 1], [1, 0, 0, 0, 1], [0, 1, 1, 1, 0]],  # U
+    'Y': [[1, 0, 0, 0, 1], [0, 1, 0, 1, 0], [0, 0, 1, 0, 0]],  # Y
+    'W': [[1, 0, 0, 0, 1], [1, 0, 1, 0, 1], [0, 1, 0, 1, 0]],  # W
+    'A': [[0, 1, 1, 1, 0], [1, 0, 0, 0, 1], [1, 0, 0, 0, 1]],  # A
+    'B': [[1, 1, 1, 1, 0], [1, 0, 0, 0, 1], [1, 1, 1, 1, 0]],  # B
+    'C': [[0, 1, 1, 1, 1], [1, 0, 0, 0, 0], [0, 1, 1, 1, 1]],  # C
+    'D': [[1, 1, 1, 1, 0], [1, 0, 0, 0, 1], [1, 1, 1, 1, 0]],  # D
+    'F': [[1, 1, 1, 1, 1], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0]],  # F
+    'G': [[0, 1, 1, 1, 1], [1, 0, 0, 1, 0], [0, 1, 1, 1, 1]],  # G
+    'J': [[0, 0, 0, 0, 1], [1, 0, 0, 0, 1], [0, 1, 1, 1, 0]],  # J
+    'K': [[1, 0, 0, 1, 0], [1, 0, 1, 0, 0], [1, 0, 0, 1, 0]],  # K
+    'M': [[1, 1, 0, 1, 1], [1, 0, 1, 0, 1], [1, 0, 0, 0, 1]],  # M
+    'N': [[1, 0, 0, 0, 1], [1, 1, 0, 0, 1], [1, 0, 1, 1, 1]],  # N
+    'Q': [[0, 1, 1, 1, 0], [1, 0, 0, 1, 1], [0, 1, 1, 0, 1]],  # Q
+    'R': [[1, 1, 1, 1, 0], [1, 0, 0, 1, 0], [1, 0, 0, 0, 1]],  # R
+    'S': [[0, 1, 1, 1, 1], [0, 1, 1, 0, 0], [1, 1, 1, 1, 0]],  # S
+    'T': [[1, 1, 1, 1, 1], [0, 0, 1, 0, 0], [0, 0, 1, 0, 0]],  # T
+    'V': [[1, 0, 0, 0, 1], [1, 0, 0, 0, 1], [0, 1, 0, 1, 0]],  # V
+    'X': [[1, 0, 0, 0, 1], [0, 1, 0, 1, 0], [1, 0, 0, 0, 1]],  # X
+    'Z': [[1, 1, 1, 1, 1], [0, 0, 1, 0, 0], [1, 1, 1, 1, 1]],  # Z
+}
+
+
+def text_to_bitpattern(text, bit_to_use=1):
+    """Convert text to a scrolling bit pattern.
+    
+    Args:
+        text: String to display (use uppercase letters)
+        bit_to_use: Which bit (0-3) to use for character pixels (default=1 for RED)
+    
+    Returns:
+        64-bit pattern array ready for display (pad with blanks as needed)
+    """
+    # Build the full pattern: each character is 5 columns + 1 blank spacer
+    pattern = []
+    
+    for char in text.upper():
+        if char not in FONT_5x3:
+            char = ' '  # Fallback to space
+        
+        char_rows = FONT_5x3[char]
+        
+        # For each of the 3 rows in the character
+        for row in char_rows:
+            # Convert pixel pattern to bit values
+            # row is [b0, b1, b2, b3, b4] where 1 = lit, 0 = blank
+            for pixel in row:
+                if pixel:
+                    # Pixel is on: use the specified bit
+                    bit_value = 1 << bit_to_use  # Create a 4-bit value with only bit_to_use set
+                else:
+                    # Pixel is off: all bits 0
+                    bit_value = 0
+                pattern.append(bit_value)
+        
+        # Add spacer column between characters (all zeros for 3 rows)
+        for _ in range(3):
+            pattern.append(0)
+    
+    # Pad to 64 bits (minimum for display)
+    while len(pattern) < 64:
+        pattern.append(0)
+    
+    return pattern[:64]  # Truncate to 64 bits
+
+
+def scroll_text(text, scroll_speed=0.08, bit_to_use=1):
+    """Display scrolling text across rows 0-6.
+    
+    Args:
+        text: Text to scroll (will be converted to uppercase)
+        scroll_speed: Delay per scroll frame in seconds
+        bit_to_use: Which bit (0-3) to use for character pixels
+    """
+    test_rows = list(range(7))  # Rows 0-6
+    
+    # Convert text to bit pattern
+    base_pattern = text_to_bitpattern(text, bit_to_use)
+    
+    # Create extended pattern for scrolling (wrap around)
+    extended_pattern = base_pattern + [0] * 64  # Add blank space at end
+    
+    print(f"\n{'='*70}")
+    print(f"SCROLLING TEXT: '{text.upper()}'")
+    print(f"{'='*70}")
+    print(f"Scrolling text across rows 0-6 using Bit {bit_to_use}...")
+    print(f"{'='*70}\n")
+    
+    # Scroll until text exits screen
+    for scroll_pos in range(len(extended_pattern)):
+        # Get 64-bit window at this scroll position
+        window_start = scroll_pos
+        window_end = scroll_pos + 64
+        
+        # Handle wrapping
+        if window_end <= len(extended_pattern):
+            rotated = extended_pattern[window_start:window_end]
+        else:
+            # Wrap around
+            rotated = extended_pattern[window_start:] + extended_pattern[:window_end - len(extended_pattern)]
+        
+        # Send pattern to shift registers ONCE at this scroll position
+        GPIO.output(STB, GPIO.LOW)
+        for b in rotated:
+            # Send 4-bit color value bit-by-bit
+            for bit_idx in range(4):
+                bit_val = (b >> bit_idx) & 1
+                GPIO.output(DATA, GPIO.HIGH if bit_val else GPIO.LOW)
+                GPIO.output(CLK, GPIO.HIGH)
+                time.sleep(0.0001)
+                GPIO.output(CLK, GPIO.LOW)
+                time.sleep(0.0001)
+        GPIO.output(STB, GPIO.HIGH)
+        
+        # Multiplex rows while OE is on
+        GPIO.output(OE, GPIO.HIGH)
+        frame_start = time.time()
+        
+        while time.time() - frame_start < scroll_speed:
+            for row in test_rows:
+                set_row(row)
+                time.sleep(0.003)  # 3ms per row display
+        
+        GPIO.output(OE, GPIO.LOW)
+    
+    print("Text scroll complete!")
+    GPIO.output(OE, GPIO.LOW)
+
+
 def fill():
     # Clean chain, then L ones: stages 0..L-1 are 1. Each extra 1 should light one new pixel.
     row = int(input("Row select 0-7 [0]: ") or 0)
@@ -1177,7 +1317,18 @@ def production_text_display():
     GPIO.output(OE, GPIO.LOW)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display)}
+def text_display_interactive():
+    """Interactive text display - user enters text to scroll."""
+    text = input("Enter text to scroll (uppercase letters, max 20 chars): ").strip()[:20]
+    if not text:
+        text = "HI"
+    
+    scroll_speed = float(input("Scroll speed in ms per frame [80]: ") or 80) / 1000.0
+    
+    scroll_text(text, scroll_speed, bit_to_use=1)
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive)}
 
 try:
     while True:

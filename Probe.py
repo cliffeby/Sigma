@@ -992,7 +992,158 @@ def production_row_color_decoder():
     GPIO.output(OE, GPIO.LOW)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder)}
+def production_scroll_test():
+    # Test production encoding on rows 2-6 with scrolling text using Bits 1+3 (clean zones).
+    # Bits 1+3: Panels 1-3 RED, Panel 4 YELLOW, Panels 5-8 GREEN
+    
+    print("\n" + "="*70)
+    print("PRODUCTION SCROLL TEST - Rows 2-6 with Clean Encoding (Bits 1+3)")
+    print("="*70)
+    print("Using verified encoding: Bits 1+3 → RED/YELLOW/GREEN zones")
+    print("Testing scroll on rows 2, 3, 4, 5, 6 to verify consistency.")
+    print("="*70)
+    
+    # Bits 1+3 pattern: creates clean zones [RED][YELLOW][GREEN]
+    # This is the most organized pattern verified in PRODUCTION_ENCODING.md
+    
+    test_rows = [2, 3, 4, 5, 6]
+    scroll_speed = 0.1  # seconds between scroll steps
+    num_scrolls = 32  # how many scroll positions to test
+    
+    for row in test_rows:
+        print(f"\n--- Testing Row {row} ---")
+        set_row(row)
+        
+        # Pattern: Bits 1+3 set → [0, 1, 0, 1] repeating
+        # This creates the organized zones: RED (panels 1-3), YELLOW (panel 4), GREEN (panels 5-8)
+        base_pattern = [0, 1, 0, 1]  # Bits 0, 1, 2, 3 (bit 1 and 3 set)
+        
+        print(f"Sending base pattern (Bits 1+3): {base_pattern}")
+        print("Expected: Panels 1-3 RED, Panel 4 YELLOW, Panels 5-8 GREEN")
+        
+        # Test 1: Static pattern (no scroll)
+        full_bits = base_pattern * 16  # 64 bits total (16 columns)
+        send_clean(full_bits)
+        GPIO.output(OE, GPIO.HIGH)
+        
+        print("Static pattern visible (3 seconds). Confirm zones are correct.")
+        time.sleep(3)
+        GPIO.output(OE, GPIO.LOW)
+        
+        observation = input("Confirm: Panels 1-3 RED, Panel 4 YELLOW, Panels 5-8 GREEN? (y/n): ").strip().lower()
+        if observation != 'y':
+            print(f"⚠ Row {row} encoding mismatch! Expected zones not found.")
+            continue
+        
+        # Test 2: Scrolling pattern
+        print(f"\nTesting scroll on Row {row}...")
+        for scroll_pos in range(num_scrolls):
+            # Rotate the pattern to simulate scrolling
+            rotated = base_pattern * 16
+            # Circular shift
+            rotated = rotated[scroll_pos % 64:] + rotated[:scroll_pos % 64]
+            
+            send_clean(rotated)
+            GPIO.output(OE, GPIO.HIGH)
+            time.sleep(scroll_speed)
+            GPIO.output(OE, GPIO.LOW)
+        
+        print(f"Scroll test on Row {row} complete (scrolled {num_scrolls} positions).")
+        time.sleep(0.5)
+    
+    print("\n" + "="*70)
+    print("SCROLL TEST SUMMARY")
+    print("="*70)
+    print("If all rows 2-6 showed consistent RED/YELLOW/GREEN zones and scrolled smoothly,")
+    print("then the production encoding is VALIDATED for rows 0-6.")
+    print("="*70)
+    GPIO.output(OE, GPIO.LOW)
+
+
+def production_text_display():
+    # Display scrolling text on rows 2-6 using production encoding.
+    # Map each letter to a simple column-based encoding.
+    
+    print("\n" + "="*70)
+    print("PRODUCTION TEXT DISPLAY - Rows 2-6 with Scrolling Letters")
+    print("="*70)
+    print("Using production encoding (Bits 1+3) to display scrolling text.")
+    print("Each column uses different bit patterns to create letter shapes.")
+    print("="*70)
+    
+    # Simple letter encoding: each letter uses different column patterns
+    # Using Bits 0, 1, 2, 3 to create variations
+    
+    letter_patterns = {
+        'A': [0, 1, 0, 1, 1, 0, 1, 0],  # Simple 8-column representation
+        'B': [1, 1, 0, 1, 1, 1, 0, 1],
+        'C': [0, 1, 1, 0, 1, 1, 0, 1],
+        'D': [1, 1, 0, 1, 0, 1, 1, 1],
+        'E': [1, 1, 1, 0, 1, 1, 1, 0],
+        'F': [1, 1, 1, 0, 1, 1, 0, 0],
+        'G': [0, 1, 1, 1, 1, 1, 0, 1],
+        'H': [1, 0, 1, 1, 1, 0, 1, 1],
+        'I': [1, 1, 1, 1, 1, 1, 1, 1],
+        ' ': [0, 0, 0, 0, 0, 0, 0, 0],
+    }
+    
+    test_rows = [2, 3, 4, 5, 6]
+    text = "HI"
+    scroll_speed = 0.15
+    
+    for row in test_rows:
+        print(f"\n--- Displaying '{text}' on Row {row} ---")
+        set_row(row)
+        
+        # Build the scrolling text pattern
+        # Each letter is 8 columns, with 4 blank columns between letters
+        text_bits = []
+        for char in text:
+            if char in letter_patterns:
+                letter = letter_patterns[char]
+            else:
+                letter = letter_patterns[' ']
+            
+            # Expand each letter bit to 4-bit color code (using Bits 1+3)
+            # Bit pattern: [Bit0, Bit1, Bit2, Bit3]
+            for bit in letter:
+                # For letter shape: use bit value to control visibility
+                # bit=1 → show color (Bits 1+3), bit=0 → blank (all 0s)
+                if bit:
+                    text_bits.extend([0, 1, 0, 1])  # Bits 1+3 set (RED/YELLOW/GREEN zones)
+                else:
+                    text_bits.extend([0, 0, 0, 0])  # All bits 0 (blank)
+        
+        # Pad to 64 bits for display
+        text_bits = (text_bits * ((64 // len(text_bits)) + 1))[:64]
+        
+        print(f"Text pattern: {text_bits}")
+        print(f"Scrolling text '{text}' on Row {row}...")
+        
+        # Scroll the text across
+        for scroll_pos in range(80):
+            # Create a window of 64 bits that moves through the text
+            padded_bits = [0] * 64 + text_bits + [0] * 64
+            window = padded_bits[scroll_pos:scroll_pos + 64]
+            
+            send_clean(window)
+            GPIO.output(OE, GPIO.HIGH)
+            time.sleep(scroll_speed)
+            GPIO.output(OE, GPIO.LOW)
+        
+        print(f"Text scroll complete on Row {row}.")
+        time.sleep(0.5)
+    
+    print("\n" + "="*70)
+    print("TEXT DISPLAY SUMMARY")
+    print("="*70)
+    print("If text scrolled smoothly across rows 2-6 with consistent colors,")
+    print("then the production encoding successfully handles dynamic content.")
+    print("="*70)
+    GPIO.output(OE, GPIO.LOW)
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display)}
 
 try:
     while True:

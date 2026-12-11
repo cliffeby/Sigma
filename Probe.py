@@ -1061,125 +1061,92 @@ def production_scroll_test():
 
 
 def production_text_display():
-    # Display scrolling text on rows 0-6 SIMULTANEOUSLY using multiplexing.
-    # Shows the same text across 7 rows at the same time for readability.
+    # Display scrolling text on rows 0-6 SIMULTANEOUSLY using simple pattern.
+    # First test: Show visible pattern to confirm display works
+    # Then: Attempt bitmap-based text if basic pattern works
     
     print("\n" + "="*70)
-    print("PRODUCTION TEXT DISPLAY - Rows 0-6 with Multiplexed Text")
+    print("PRODUCTION TEXT DISPLAY - Quick Test (Rows 0-6)")
     print("="*70)
-    print("Displaying text on ALL ROWS (0-6) SIMULTANEOUSLY for readability.")
-    print("Text scrolls across the display with 7 rows showing at once.")
+    print("Testing text display on all rows simultaneously.")
     print("="*70)
     
-    # Simple 5-pixel wide letter encoding (bitmap style)
-    # Each letter is 5 columns wide, 1s = visible, 0s = blank
-    letter_patterns = {
-        'H': [
-            [1, 0, 0, 0, 1],  # H shape
-            [1, 0, 0, 0, 1],
-            [1, 1, 1, 1, 1],
-            [1, 0, 0, 0, 1],
-            [1, 0, 0, 0, 1],
-        ],
-        'I': [
-            [1, 1, 1, 1, 1],  # I shape
-            [0, 0, 1, 0, 0],
-            [0, 0, 1, 0, 0],
-            [0, 0, 1, 0, 0],
-            [1, 1, 1, 1, 1],
-        ],
-        ' ': [
-            [0, 0, 0, 0, 0],  # Space
-            [0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0],
-        ],
-    }
+    test_rows = list(range(7))  # Rows 0-6
+    scroll_speed = 0.08
     
-    text = "HI"
-    scroll_speed = 0.12
-    test_rows = list(range(7))  # Rows 0-6 (all production rows)
+    print(f"Test 1: Static pattern (Bits 1+3) on all rows - 2 seconds\n")
     
-    print(f"Displaying text: '{text}' on {len(test_rows)} rows simultaneously")
-    print(f"Rows: {test_rows}")
-    print("Each letter is 5 pixels wide. Text scrolls across all rows together.\n")
+    # Test 1: Show static pattern first to verify display works
+    pattern = [0, 1, 0, 1] * 16
+    for row in test_rows:
+        set_row(row)
+        send_clean(pattern)
+        GPIO.output(OE, GPIO.HIGH)
     
-    # Build the bitmap for all rows
-    # For each scroll position, we need 64 bits per row
-    # Text: "HI " = H (5 cols) + I (5 cols) + space (5 cols) = 15 cols
-    # Pad to scroll properly
+    time.sleep(2)
     
-    # Create full text bitmap (5 pixels high per letter)
-    text_bitmap = []
-    for char in text + " ":
-        letter = letter_patterns.get(char, letter_patterns[' '])
-        for row_pixels in letter:
-            text_bitmap.append(row_pixels)
+    for row in test_rows:
+        GPIO.output(OE, GPIO.LOW)
     
-    # Pad bitmap
-    text_width = len(text_bitmap[0]) if text_bitmap else 1
-    padded_text = []
-    for row_pixels in text_bitmap:
-        padded_text.append([0] * 8 + row_pixels + [0] * 8)  # Pad left and right
+    print("Static pattern complete.")
+    input("See RED/YELLOW/GREEN zones on all rows? Press Enter to continue scrolling test...")
     
-    print("Scrolling text across all rows...")
+    print(f"\nTest 2: Scrolling pattern (Bits 1+3) on all rows - 32 frames\n")
     
-    # Scroll the text
-    for scroll_pos in range(100):
-        # For each row (0-6)
-        all_rows_data = []
-        for row_idx in range(7):
-            # Get the row data from the bitmap
-            if row_idx < len(padded_text):
-                bitmap_row = padded_text[row_idx]
-            else:
-                bitmap_row = [0] * len(padded_text[0])
-            
-            # Create window of 16 columns (64 bits)
-            padded_bitmap = [0] * 16 + bitmap_row + [0] * 16
-            window_start = scroll_pos
-            window_end = window_start + 16
-            
-            if window_start < len(padded_bitmap):
-                window = padded_bitmap[window_start:window_end]
-            else:
-                window = [0] * 16
-            
-            # Pad/trim to exactly 16 columns
-            while len(window) < 16:
-                window.append(0)
-            window = window[:16]
-            
-            # Convert bitmap (0/1) to 4-bit pattern (Bits 1+3 for visible, 0 for blank)
-            bits = []
-            for pixel in window:
-                if pixel:
-                    bits.extend([0, 1, 0, 1])  # Visible: Bits 1+3
-                else:
-                    bits.extend([0, 0, 0, 0])  # Blank
-            
-            all_rows_data.append(bits)
-        
-        # Display all rows for this scroll position
-        for row_num in test_rows:
-            set_row(row_num)
-            send_clean(all_rows_data[row_num])
+    # Test 2: Scroll the pattern on all rows together
+    for scroll_pos in range(32):
+        for row in test_rows:
+            set_row(row)
+            # Rotate pattern for scrolling
+            rotated = pattern[scroll_pos % 64:] + pattern[:scroll_pos % 64]
+            send_clean(rotated)
             GPIO.output(OE, GPIO.HIGH)
         
         time.sleep(scroll_speed)
-        GPIO.output(OE, GPIO.LOW)
+        
+        for row in test_rows:
+            GPIO.output(OE, GPIO.LOW)
     
-    print(f"\n✓ Text scroll complete on all {len(test_rows)} rows")
+    print("Scrolling pattern complete.")
+    input("See smooth scrolling RED/YELLOW/GREEN zones on all rows? Press Enter...")
+    
+    print(f"\nTest 3: Simple text pattern - alternating on/off\n")
+    
+    # Test 3: Try a simple repeating pattern (not complex bitmap)
+    # Use Bits 1+3 for visible, Bits 0+0+0+0 for blank
+    # Create a simple pattern: visible-blank-visible-blank-... repeating
+    text_pattern_visible = [0, 1, 0, 1] * 8  # 32 bits visible
+    text_pattern_blank = [0, 0, 0, 0] * 8    # 32 bits blank
+    
+    # Combine for 64 bits: visible half, blank half
+    simple_text = text_pattern_visible + text_pattern_blank
+    
+    print("Sending: visible (32 bits) + blank (32 bits) pattern")
+    
+    for scroll_pos in range(50):
+        for row in test_rows:
+            set_row(row)
+            # Rotate for scrolling effect
+            rotated = simple_text[scroll_pos % 64:] + simple_text[:scroll_pos % 64]
+            send_clean(rotated)
+            GPIO.output(OE, GPIO.HIGH)
+        
+        time.sleep(scroll_speed)
+        
+        for row in test_rows:
+            GPIO.output(OE, GPIO.LOW)
+    
+    print("\nSimple text pattern complete.")
     
     print("\n" + "="*70)
-    print("TEXT DISPLAY SUMMARY")
+    print("TEXT DISPLAY TEST SUMMARY")
     print("="*70)
-    print("Text displayed on rows 0-6 SIMULTANEOUSLY.")
-    print("Should see: Letter shapes 'H' and 'I' scrolling across")
-    print("with RED/YELLOW/GREEN zones beneath.")
-    print("All 7 rows show the same content at the same time.")
+    print("Test 1: Static zones (should see RED/YELLOW/GREEN)")
+    print("Test 2: Scrolling zones (should rotate smoothly)")
+    print("Test 3: Alternating pattern (should see visible/blank areas)")
+    print("\nAll rows display the same content simultaneously.")
     print("="*70)
+    
     GPIO.output(OE, GPIO.LOW)
 
 

@@ -1355,42 +1355,51 @@ SIMPLE_CHARS = {
 }
 
 
-def test_known_working_pattern():
-    """Test with the EXACT pattern from Test 2 & 3 that showed visible output."""
+def test_h_pattern_vs_working():
+    """Compare H pattern with working pattern to debug why nothing displays."""
     test_rows = list(range(7))
     
     print(f"\n{'='*70}")
-    print("TEST: Known Working Pattern (from Test 2 & 3)")
-    print(f"{'='*70}")
-    print("Using pattern: [0, 1, 0, 1] * 16 (64 bits)")
-    print("This is the EXACT pattern that displayed blanking/scrolling squares")
+    print("DEBUG: H Pattern vs Working Pattern Comparison")
     print(f"{'='*70}\n")
     
-    # Exact pattern that worked before
-    pattern = [0, 1, 0, 1] * 16
+    # Working pattern
+    working = [0, 1, 0, 1] * 16
+    print(f"Working pattern (from option 26b):")
+    print(f"  Length: {len(working)}, Ones: {sum(working)}")
+    print(f"  Pattern: {working}\n")
     
-    print(f"Pattern length: {len(pattern)} bits")
-    print(f"Pattern: {pattern}")
-    print(f"Sending with send_clean()...")
+    # H pattern
+    h_pattern = list(SIMPLE_CHARS['H'])
+    print(f"H pattern (from SIMPLE_CHARS):")
+    print(f"  Length: {len(h_pattern)}, Ones: {sum(h_pattern)}")
+    print(f"  Pattern: {h_pattern}\n")
     
-    # Use send_clean like Test 2 & 3 did
-    send_clean(pattern)
-    
-    print("Pattern loaded. Display ON for 5 seconds...")
-    
+    # Test 1: Send working pattern
+    print("TEST 1: Sending WORKING pattern for 3 seconds...")
+    send_clean(working)
     GPIO.output(OE, GPIO.HIGH)
     start_time = time.time()
-    
-    # Multiplex rows
-    while time.time() - start_time < 5:
+    while time.time() - start_time < 3:
         for row in test_rows:
             set_row(row)
             time.sleep(0.003)
-    
     GPIO.output(OE, GPIO.LOW)
+    print("TEST 1 complete. Did you see RED/YELLOW/GREEN zones?\n")
     
-    print("Display OFF. If you saw a square blanking pattern, the display is working!")
-    print("Then character test should also work.")
+    time.sleep(1)
+    
+    # Test 2: Send H pattern
+    print("TEST 2: Sending H pattern for 3 seconds...")
+    send_clean(h_pattern)
+    GPIO.output(OE, GPIO.HIGH)
+    start_time = time.time()
+    while time.time() - start_time < 3:
+        for row in test_rows:
+            set_row(row)
+            time.sleep(0.003)
+    GPIO.output(OE, GPIO.LOW)
+    print("TEST 2 complete. Did you see an H shape?\n")
 
 
 def display_static_character(char, duration=5, bit_to_use=1):
@@ -1430,6 +1439,13 @@ def display_static_character(char, duration=5, bit_to_use=1):
     if ones_count == 0:
         print("⚠ WARNING: Pattern is all zeros! Nothing will display!")
         return
+    
+    # Diagnostic: Compare with known working pattern
+    working_pattern = [0, 1, 0, 1] * 16
+    print(f"\nDIAGNOSTIC:")
+    print(f"  Known working pattern: {working_pattern}")
+    print(f"  Current pattern:       {pattern}")
+    print(f"  Patterns identical? {pattern == working_pattern}")
     
     # Send pattern using send_clean (which flushes the chain with 160 leading zeros)
     print(f"\nSending pattern to shift register (with chain flush)...")
@@ -1478,7 +1494,7 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "27": ("static character: display single letter permanently", static_character_interactive)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "27": ("static character: display single letter permanently", static_character_interactive)}
 
 try:
     while True:

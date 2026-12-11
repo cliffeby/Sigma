@@ -1094,23 +1094,32 @@ def production_text_display():
     print(f"\nTest 2: Scrolling pattern (Bits 1+3) on all rows - 32 frames\n")
     
     # Test 2: Scroll the pattern on all rows together
-    # Rapid multiplexing: for each scroll frame, quickly cycle through all rows
-    # This creates the illusion of all rows displaying simultaneously
+    # Key: send pattern ONCE, then rapidly cycle row selection while OE stays HIGH
     for scroll_pos in range(32):
         # Rotate pattern for scrolling
         rotated = pattern[scroll_pos % 64:] + pattern[:scroll_pos % 64]
         
-        # Rapidly multiplex through all rows at this scroll position
-        # Each row displays briefly, cycling through all rows multiple times per frame
-        for _ in range(10):  # 10 multiplexing cycles per scroll frame
+        # Send pattern to shift registers ONCE at this scroll position
+        GPIO.output(STB, GPIO.LOW)
+        for b in rotated:
+            GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
+            GPIO.output(CLK, GPIO.HIGH)
+            time.sleep(0.0001)
+            GPIO.output(CLK, GPIO.LOW)
+            time.sleep(0.0001)
+        GPIO.output(STB, GPIO.HIGH)
+        
+        # Now keep OE HIGH and rapidly cycle through rows for multiplexing
+        GPIO.output(OE, GPIO.HIGH)
+        frame_start = time.time()
+        
+        # Multiplex rows while OE is on
+        while time.time() - frame_start < scroll_speed:
             for row in test_rows:
                 set_row(row)
-                send_clean(rotated)
-                GPIO.output(OE, GPIO.HIGH)
-                time.sleep(0.005)  # 5ms per row (very brief)
-                GPIO.output(OE, GPIO.LOW)
+                time.sleep(0.003)  # 3ms per row display
         
-        time.sleep(scroll_speed - 0.35)  # Adjust timing: 10 rows * 5ms = 50ms already elapsed
+        GPIO.output(OE, GPIO.LOW)
     
     print("Scrolling pattern complete.")
     input("See smooth scrolling RED/YELLOW/GREEN zones on all rows? Press Enter...")
@@ -1132,16 +1141,27 @@ def production_text_display():
         # Rotate for scrolling effect
         rotated = simple_text[scroll_pos % 64:] + simple_text[:scroll_pos % 64]
         
-        # Rapidly multiplex through all rows at this scroll position
-        for _ in range(10):  # 10 multiplexing cycles per scroll frame
+        # Send pattern to shift registers ONCE at this scroll position
+        GPIO.output(STB, GPIO.LOW)
+        for b in rotated:
+            GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
+            GPIO.output(CLK, GPIO.HIGH)
+            time.sleep(0.0001)
+            GPIO.output(CLK, GPIO.LOW)
+            time.sleep(0.0001)
+        GPIO.output(STB, GPIO.HIGH)
+        
+        # Now keep OE HIGH and rapidly cycle through rows for multiplexing
+        GPIO.output(OE, GPIO.HIGH)
+        frame_start = time.time()
+        
+        # Multiplex rows while OE is on
+        while time.time() - frame_start < scroll_speed:
             for row in test_rows:
                 set_row(row)
-                send_clean(rotated)
-                GPIO.output(OE, GPIO.HIGH)
-                time.sleep(0.005)  # 5ms per row (very brief)
-                GPIO.output(OE, GPIO.LOW)
+                time.sleep(0.003)  # 3ms per row display
         
-        time.sleep(scroll_speed - 0.35)  # Adjust timing
+        GPIO.output(OE, GPIO.LOW)
     
     print("\nSimple text pattern complete.")
     

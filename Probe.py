@@ -993,20 +993,20 @@ def production_row_color_decoder():
 
 
 def production_scroll_test():
-    # Test production encoding on rows 2-6 with scrolling text using Bits 1+3 (clean zones).
+    # Test production encoding on rows 0-6 with scrolling using Bits 1+3 (clean zones).
     # Bits 1+3: Panels 1-3 RED, Panel 4 YELLOW, Panels 5-8 GREEN
     
     print("\n" + "="*70)
-    print("PRODUCTION SCROLL TEST - Rows 2-6 with Clean Encoding (Bits 1+3)")
+    print("PRODUCTION SCROLL TEST - Rows 0-6 with Clean Encoding (Bits 1+3)")
     print("="*70)
     print("Using verified encoding: Bits 1+3 → RED/YELLOW/GREEN zones")
-    print("Testing scroll on rows 2, 3, 4, 5, 6 to verify consistency.")
+    print("Testing scroll on rows 0-6 to verify consistency.")
     print("="*70)
     
     # Bits 1+3 pattern: creates clean zones [RED][YELLOW][GREEN]
     # This is the most organized pattern verified in PRODUCTION_ENCODING.md
     
-    test_rows = [2, 3, 4, 5, 6]
+    test_rows = [0, 1, 2, 3, 4, 5, 6]  # All production rows
     scroll_speed = 0.1  # seconds between scroll steps
     num_scrolls = 32  # how many scroll positions to test
     
@@ -1026,17 +1026,17 @@ def production_scroll_test():
         send_clean(full_bits)
         GPIO.output(OE, GPIO.HIGH)
         
-        print("Static pattern visible (3 seconds). Confirm zones are correct.")
-        time.sleep(3)
+        print("Static pattern visible (2 seconds). Confirm zones are correct.")
+        time.sleep(2)
         GPIO.output(OE, GPIO.LOW)
         
-        observation = input("Confirm: Panels 1-3 RED, Panel 4 YELLOW, Panels 5-8 GREEN? (y/n): ").strip().lower()
+        observation = input(f"Row {row} - Confirm zones correct? (y/n): ").strip().lower()
         if observation != 'y':
             print(f"⚠ Row {row} encoding mismatch! Expected zones not found.")
             continue
         
         # Test 2: Scrolling pattern
-        print(f"\nTesting scroll on Row {row}...")
+        print(f"Scrolling on Row {row}...")
         for scroll_pos in range(num_scrolls):
             # Rotate the pattern to simulate scrolling
             rotated = base_pattern * 16
@@ -1048,97 +1048,137 @@ def production_scroll_test():
             time.sleep(scroll_speed)
             GPIO.output(OE, GPIO.LOW)
         
-        print(f"Scroll test on Row {row} complete (scrolled {num_scrolls} positions).")
-        time.sleep(0.5)
+        print(f"✓ Row {row} scroll test complete")
+        time.sleep(0.3)
     
     print("\n" + "="*70)
     print("SCROLL TEST SUMMARY")
     print("="*70)
-    print("If all rows 2-6 showed consistent RED/YELLOW/GREEN zones and scrolled smoothly,")
+    print("If all rows 0-6 showed consistent RED/YELLOW/GREEN zones and scrolled smoothly,")
     print("then the production encoding is VALIDATED for rows 0-6.")
     print("="*70)
     GPIO.output(OE, GPIO.LOW)
 
 
 def production_text_display():
-    # Display scrolling text on rows 2-6 using production encoding.
-    # Map each letter to a simple column-based encoding.
+    # Display scrolling text on rows 0-6 SIMULTANEOUSLY using multiplexing.
+    # Shows the same text across 7 rows at the same time for readability.
     
     print("\n" + "="*70)
-    print("PRODUCTION TEXT DISPLAY - Rows 2-6 with Scrolling Letters")
+    print("PRODUCTION TEXT DISPLAY - Rows 0-6 with Multiplexed Text")
     print("="*70)
-    print("Using production encoding (Bits 1+3) to display scrolling text.")
-    print("Each column uses different bit patterns to create letter shapes.")
+    print("Displaying text on ALL ROWS (0-6) SIMULTANEOUSLY for readability.")
+    print("Text scrolls across the display with 7 rows showing at once.")
     print("="*70)
     
-    # Simple letter encoding: each letter uses different column patterns
-    # Using Bits 0, 1, 2, 3 to create variations
-    
+    # Simple 5-pixel wide letter encoding (bitmap style)
+    # Each letter is 5 columns wide, 1s = visible, 0s = blank
     letter_patterns = {
-        'A': [0, 1, 0, 1, 1, 0, 1, 0],  # Simple 8-column representation
-        'B': [1, 1, 0, 1, 1, 1, 0, 1],
-        'C': [0, 1, 1, 0, 1, 1, 0, 1],
-        'D': [1, 1, 0, 1, 0, 1, 1, 1],
-        'E': [1, 1, 1, 0, 1, 1, 1, 0],
-        'F': [1, 1, 1, 0, 1, 1, 0, 0],
-        'G': [0, 1, 1, 1, 1, 1, 0, 1],
-        'H': [1, 0, 1, 1, 1, 0, 1, 1],
-        'I': [1, 1, 1, 1, 1, 1, 1, 1],
-        ' ': [0, 0, 0, 0, 0, 0, 0, 0],
+        'H': [
+            [1, 0, 0, 0, 1],  # H shape
+            [1, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 1],
+            [1, 0, 0, 0, 1],
+        ],
+        'I': [
+            [1, 1, 1, 1, 1],  # I shape
+            [0, 0, 1, 0, 0],
+            [0, 0, 1, 0, 0],
+            [0, 0, 1, 0, 0],
+            [1, 1, 1, 1, 1],
+        ],
+        ' ': [
+            [0, 0, 0, 0, 0],  # Space
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+        ],
     }
     
-    test_rows = [2, 3, 4, 5, 6]
     text = "HI"
-    scroll_speed = 0.15
+    scroll_speed = 0.12
+    test_rows = list(range(7))  # Rows 0-6 (all production rows)
     
-    for row in test_rows:
-        print(f"\n--- Displaying '{text}' on Row {row} ---")
-        set_row(row)
-        
-        # Build the scrolling text pattern
-        # Each letter is 8 columns, with 4 blank columns between letters
-        text_bits = []
-        for char in text:
-            if char in letter_patterns:
-                letter = letter_patterns[char]
+    print(f"Displaying text: '{text}' on {len(test_rows)} rows simultaneously")
+    print(f"Rows: {test_rows}")
+    print("Each letter is 5 pixels wide. Text scrolls across all rows together.\n")
+    
+    # Build the bitmap for all rows
+    # For each scroll position, we need 64 bits per row
+    # Text: "HI " = H (5 cols) + I (5 cols) + space (5 cols) = 15 cols
+    # Pad to scroll properly
+    
+    # Create full text bitmap (5 pixels high per letter)
+    text_bitmap = []
+    for char in text + " ":
+        letter = letter_patterns.get(char, letter_patterns[' '])
+        for row_pixels in letter:
+            text_bitmap.append(row_pixels)
+    
+    # Pad bitmap
+    text_width = len(text_bitmap[0]) if text_bitmap else 1
+    padded_text = []
+    for row_pixels in text_bitmap:
+        padded_text.append([0] * 8 + row_pixels + [0] * 8)  # Pad left and right
+    
+    print("Scrolling text across all rows...")
+    
+    # Scroll the text
+    for scroll_pos in range(100):
+        # For each row (0-6)
+        all_rows_data = []
+        for row_idx in range(7):
+            # Get the row data from the bitmap
+            if row_idx < len(padded_text):
+                bitmap_row = padded_text[row_idx]
             else:
-                letter = letter_patterns[' ']
+                bitmap_row = [0] * len(padded_text[0])
             
-            # Expand each letter bit to 4-bit color code (using Bits 1+3)
-            # Bit pattern: [Bit0, Bit1, Bit2, Bit3]
-            for bit in letter:
-                # For letter shape: use bit value to control visibility
-                # bit=1 → show color (Bits 1+3), bit=0 → blank (all 0s)
-                if bit:
-                    text_bits.extend([0, 1, 0, 1])  # Bits 1+3 set (RED/YELLOW/GREEN zones)
+            # Create window of 16 columns (64 bits)
+            padded_bitmap = [0] * 16 + bitmap_row + [0] * 16
+            window_start = scroll_pos
+            window_end = window_start + 16
+            
+            if window_start < len(padded_bitmap):
+                window = padded_bitmap[window_start:window_end]
+            else:
+                window = [0] * 16
+            
+            # Pad/trim to exactly 16 columns
+            while len(window) < 16:
+                window.append(0)
+            window = window[:16]
+            
+            # Convert bitmap (0/1) to 4-bit pattern (Bits 1+3 for visible, 0 for blank)
+            bits = []
+            for pixel in window:
+                if pixel:
+                    bits.extend([0, 1, 0, 1])  # Visible: Bits 1+3
                 else:
-                    text_bits.extend([0, 0, 0, 0])  # All bits 0 (blank)
-        
-        # Pad to 64 bits for display
-        text_bits = (text_bits * ((64 // len(text_bits)) + 1))[:64]
-        
-        print(f"Text pattern: {text_bits}")
-        print(f"Scrolling text '{text}' on Row {row}...")
-        
-        # Scroll the text across
-        for scroll_pos in range(80):
-            # Create a window of 64 bits that moves through the text
-            padded_bits = [0] * 64 + text_bits + [0] * 64
-            window = padded_bits[scroll_pos:scroll_pos + 64]
+                    bits.extend([0, 0, 0, 0])  # Blank
             
-            send_clean(window)
-            GPIO.output(OE, GPIO.HIGH)
-            time.sleep(scroll_speed)
-            GPIO.output(OE, GPIO.LOW)
+            all_rows_data.append(bits)
         
-        print(f"Text scroll complete on Row {row}.")
-        time.sleep(0.5)
+        # Display all rows for this scroll position
+        for row_num in test_rows:
+            set_row(row_num)
+            send_clean(all_rows_data[row_num])
+            GPIO.output(OE, GPIO.HIGH)
+        
+        time.sleep(scroll_speed)
+        GPIO.output(OE, GPIO.LOW)
+    
+    print(f"\n✓ Text scroll complete on all {len(test_rows)} rows")
     
     print("\n" + "="*70)
     print("TEXT DISPLAY SUMMARY")
     print("="*70)
-    print("If text scrolled smoothly across rows 2-6 with consistent colors,")
-    print("then the production encoding successfully handles dynamic content.")
+    print("Text displayed on rows 0-6 SIMULTANEOUSLY.")
+    print("Should see: Letter shapes 'H' and 'I' scrolling across")
+    print("with RED/YELLOW/GREEN zones beneath.")
+    print("All 7 rows show the same content at the same time.")
     print("="*70)
     GPIO.output(OE, GPIO.LOW)
 

@@ -334,29 +334,121 @@ def sinprobe():
     CLK, DATA, STB, OE = saved
 
 
-def slowclk():
-    # One inverted CLK pulse per Enter, with DATA held HIGH then LOW, so SIN/SOUT can be read with a meter.
+def sincheck():
+    # Diagnostic: Does SIN (U7 pin 2) respond when CLK, STB, or OE are held LOW?
+    # Since row pins don't affect SIN, test whether the control signals do.
     global CLK, DATA, STB, OE
     saved = (CLK, DATA, STB, OE)
     CLK, DATA, STB, OE = 27, 23, 17, 22
     for p in (CLK, STB, OE):
         GPIO.output(p, GPIO.HIGH)
+    GPIO.output(DATA, GPIO.HIGH)
+
+    print("\n" + "="*70)
+    print("SIN (U7 pin 2) DIAGNOSTIC: Testing Control Signal Effects")
+    print("="*70)
+    print("Row pins had NO effect (all zero). Testing CLK, STB, OE, DATA.\n")
+
+    results = []
+
+    # Baseline: all HIGH
+    for p in (CLK, STB, OE):
+        GPIO.output(p, GPIO.HIGH)
+    result = input("Baseline: CLK, STB, OE, DATA all HIGH. U7 pin 2 voltage? Enter: ").strip()
+    results.append(("CLK=H STB=H OE=H DATA=H", result))
+
+    # Pull CLK LOW
+    GPIO.output(CLK, GPIO.LOW)
+    result = input("CLK pulled LOW, others HIGH. U7 pin 2 voltage? Enter: ").strip()
+    results.append(("CLK=L STB=H OE=H DATA=H", result))
+    GPIO.output(CLK, GPIO.HIGH)
+
+    # Pull STB LOW
+    GPIO.output(STB, GPIO.LOW)
+    result = input("STB pulled LOW, others HIGH. U7 pin 2 voltage? Enter: ").strip()
+    results.append(("CLK=H STB=L OE=H DATA=H", result))
+    GPIO.output(STB, GPIO.HIGH)
+
+    # Pull OE LOW
+    GPIO.output(OE, GPIO.LOW)
+    result = input("OE pulled LOW, others HIGH. U7 pin 2 voltage? Enter: ").strip()
+    results.append(("CLK=H STB=H OE=L DATA=H", result))
+    GPIO.output(OE, GPIO.HIGH)
+
+    # Pull DATA LOW
+    GPIO.output(DATA, GPIO.LOW)
+    result = input("DATA pulled LOW, others HIGH. U7 pin 2 voltage? Enter: ").strip()
+    results.append(("CLK=H STB=H OE=H DATA=L", result))
+    GPIO.output(DATA, GPIO.HIGH)
+
+    # Print summary
+    print("\n" + "="*70)
+    print("RESULTS")
+    print("-"*70)
+    print(f"{'Control Signal State':<30} {'U7 pin 2 voltage':<20}")
+    print("-"*70)
+    for state, voltage in results:
+        print(f"{state:<30} {voltage:<20}")
+    print("="*70)
+    print("Conclusion: Which control signal (if any) affects SIN?")
+    print("            If none, SIN may be driven by the shift chain hardware itself,")
+    print("            or the connection is floating/disconnected.")
+
+    CLK, DATA, STB, OE = saved
+
+
+def slowclk():
+    # Test SIN (U7 pin 2) behavior during CLK pulses at different row selections.
+    # Since row pins don't affect SIN when static, test if they matter when CLK is active.
+    global CLK, DATA, STB, OE
+    saved = (CLK, DATA, STB, OE)
+    CLK, DATA, STB, OE = 27, 23, 17, 22
+    for p in (CLK, STB, OE):
+        GPIO.output(p, GPIO.HIGH)
+
+    rows_to_test = int(input("How many different row selections to test (1-4) [2]: ") or 2)
+    row_selections = []
+    for _ in range(rows_to_test):
+        r = int(input(f"Row address (0-7) [0]: ") or 0)
+        row_selections.append(r)
+
     log = []
-    for d in (1, 0):
-        GPIO.output(DATA, GPIO.HIGH if d else GPIO.LOW)
-        GPIO.output(STB, GPIO.LOW)
-        for k in range(1, 4):
-            input(f"\n=== DATA run {'HIGH' if d else 'LOW'}, pulse {k} of 3. Press Enter to start the pulse ===")
-            GPIO.output(CLK, GPIO.LOW)
-            time.sleep(0.2)
-            a = input(f"[ACTIVE] J2-4 (DATA) = {'HIGH' if d else 'LOW'}, J2-8 (CLK) = LOW. Type U7 pin 2, pin 3, pin 14 (e.g. 0 5 0): ")
-            GPIO.output(CLK, GPIO.HIGH)
-            i = input(f"[IDLE]   J2-4 (DATA) = {'HIGH' if d else 'LOW'}, J2-8 (CLK) = HIGH. Type U7 pin 2, pin 3, pin 14 (e.g. 0 0 0): ")
-            log.append((("HIGH" if d else "LOW"), k, a, i))
-        GPIO.output(STB, GPIO.HIGH)
-    print("\nDATA   pulse   ACTIVE (p2 p3 p14)   IDLE (p2 p3 p14)")
-    for d, k, a, i in log:
-        print(f"{d:<5}  {k:<5}   {a:<18}   {i}")
+    for row_idx, row in enumerate(row_selections):
+        set_row(row)
+        print(f"\n{'='*70}")
+        print(f"Row Selection {row_idx + 1}: address {row} (A0,A1,A2 = {row&1},{(row>>1)&1},{(row>>2)&1})")
+        print(f"{'='*70}")
+
+        for d in (1, 0):
+            GPIO.output(DATA, GPIO.HIGH if d else GPIO.LOW)
+            GPIO.output(STB, GPIO.LOW)
+            data_state = "HIGH" if d else "LOW"
+            print(f"\n--- DATA = {data_state} ---")
+
+            for k in range(1, 4):
+                input(f"Row {row}, DATA={data_state}, pulse {k} of 3. Press Enter to start...")
+                GPIO.output(CLK, GPIO.LOW)
+                time.sleep(0.2)
+                active = input(f"  [CLK=LOW]  U7 pins 2, 3, 14 (e.g. 0 5 0): ").strip()
+                GPIO.output(CLK, GPIO.HIGH)
+                idle = input(f"  [CLK=HIGH] U7 pins 2, 3, 14 (e.g. 0 0 0): ").strip()
+                log.append((row, data_state, k, active, idle))
+
+            GPIO.output(STB, GPIO.HIGH)
+
+    # Print summary
+    print("\n" + "="*70)
+    print("CLK PULSE TEST SUMMARY (testing SIN at different rows)")
+    print("="*70)
+    print(f"{'Row':<5} {'DATA':<6} {'Pulse':<6} {'CLK=LOW (p2 p3 p14)':<20} {'CLK=HIGH (p2 p3 p14)':<20}")
+    print("-"*70)
+    for row, data, pulse, active, idle in log:
+        print(f"{row:<5} {data:<6} {pulse:<6} {active:<20} {idle:<20}")
+    print("="*70)
+    print("Analysis: Does SIN (p2) respond to CLK pulses?")
+    print("          Does row selection affect the response?")
+    print("          Compare p2 (SIN) behavior across different row addresses.")
+
     CLK, DATA, STB, OE = saved
 
 
@@ -365,7 +457,7 @@ def clear():
     print("cleared")
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "16": ("slow CLK pulses with meter on SIN/SOUT", slowclk)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk)}
 
 try:
     while True:

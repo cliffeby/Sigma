@@ -1614,15 +1614,14 @@ def display_row_animation(animation_type='scanner', duration=5):
                 time.sleep(0.05)
     
     elif animation_type == 'pulse':
-        # Slower wave: each row lights up and cycles repeatedly
+        # Slower smooth bar cycling (like solid_bar but slower)
         rows = list(range(8))
         while time.time() - start_time < duration:
             for row in rows:
                 set_row(row)
-                time.sleep(0.07)
-            for row in reversed(rows):
-                set_row(row)
-                time.sleep(0.07)
+                time.sleep(0.15)  # Slower than solid_bar (0.1)
+                if time.time() - start_time >= duration:
+                    break
     
     elif animation_type == 'blink':
         # Alternating top/bottom halves

@@ -1458,9 +1458,11 @@ def static_character_interactive():
         char = 'H'
     char = char[0]  # Take only first character
     
-    duration = float(input("Display duration in seconds [5]: ") or 5)
+    duration_str = input("Display duration in seconds [5]: ").strip()
+    duration = float(duration_str) if duration_str else 5.0
+    
     bit_choice = input("Which bit to use? 0=YELLOW, 1=RED, 2=GREEN, 3=BLUE [1]: ").strip()
-    bit_to_use = int(bit_choice) if bit_choice in '0123' else 1
+    bit_to_use = int(bit_choice) if bit_choice and bit_choice in '0123' else 1
     
     display_static_character(char, duration, bit_to_use)
 

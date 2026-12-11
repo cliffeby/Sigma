@@ -576,11 +576,11 @@ def color_decoder():
         print(f"Pattern (repeating): {bits[:4]}")
         print(f"Full 64-bit pattern:  {' '.join(map(str, full_bits))}")
         print("-" * 70)
-        print("DISPLAY VISIBLE FOR 3 SECONDS - OBSERVE NOW!")
+        print("DISPLAY VISIBLE FOR 5 SECONDS - Let scrolling settle, then describe FINAL PATTERN.")
         
-        time.sleep(3)
+        time.sleep(5)
         
-        print("Time's up. Describe the colors you see.")
+        print("Pattern has settled. Describe the FINAL STABLE colors you see.")
         observation = input("Panel-by-panel (1-8) describe: which columns are lit and what colors: ").strip()
         results.append((desc, observation))
         

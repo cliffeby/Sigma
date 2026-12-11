@@ -1319,26 +1319,17 @@ def production_text_display():
 # Need 64 bits total (the display is 16 "4-bit units" wide, or we pad an 8-column pattern)
 # Pattern: 8 columns × 4 bits = 32 bits, repeated to 64 bits for full display width
 SIMPLE_CHARS = {
-    'RED': (
-        [0, 1, 0, 0] * 16  # Red solid
+    'TEST1': (
+        [0, 1, 0, 1] * 16  # Working baseline
     ),
-    'GREEN': (
-        [0, 0, 1, 0] * 16  # Green solid
+    'TEST2': (
+        [0, 1, 0, 1, 0, 1, 0, 1] * 8  # Same pattern, different grouping
     ),
-    'BLUE': (
-        [0, 0, 0, 1] * 16  # Blue solid
+    'TEST3': (
+        [0, 1] * 32  # Only bits 0,1 (simpler)
     ),
-    'YELLOW': (
-        [1, 0, 0, 0] * 16  # Yellow solid
-    ),
-    'MAGENTA': (
-        [0, 1, 0, 1] * 16  # Red + Blue = Magenta
-    ),
-    'CYAN': (
-        [0, 0, 1, 1] * 16  # Green + Blue = Cyan
-    ),
-    'WHITE': (
-        [1, 1, 1, 1] * 16  # All bits = White
+    'TEST4': (
+        [1, 0] * 32  # Only bits 1,0 reversed
     ),
 }
 

@@ -1604,39 +1604,25 @@ def display_row_animation(animation_type='scanner', duration=5):
         # Bouncing bar that moves up and down
         rows = list(range(8))
         while time.time() - start_time < duration:
-            # Move down
+            # Move down (0 to 7)
             for row in rows:
                 set_row(row)
                 time.sleep(0.05)
-                if time.time() - start_time >= duration:
-                    break
-            # Move up
+            # Move up (7 to 0)
             for row in reversed(rows):
                 set_row(row)
                 time.sleep(0.05)
-                if time.time() - start_time >= duration:
-                    break
     
     elif animation_type == 'pulse':
-        # Rows light up in a wave pattern (bottom to top, then top to bottom)
+        # Slower wave: each row lights up and cycles repeatedly
         rows = list(range(8))
         while time.time() - start_time < duration:
-            # Build up from bottom
-            for i in range(len(rows)):
-                active = rows[7-i:8]  # Light up rows from bottom
-                for row in active:
-                    set_row(row)
-                    time.sleep(0.03)
-                if time.time() - start_time >= duration:
-                    break
-            # Clear down
-            for i in range(len(rows)):
-                active = rows[7-i:8-i] if i < 8 else []
-                for row in active:
-                    set_row(row)
-                    time.sleep(0.03)
-                if time.time() - start_time >= duration:
-                    break
+            for row in rows:
+                set_row(row)
+                time.sleep(0.07)
+            for row in reversed(rows):
+                set_row(row)
+                time.sleep(0.07)
     
     elif animation_type == 'blink':
         # Alternating top/bottom halves
@@ -1644,13 +1630,15 @@ def display_row_animation(animation_type='scanner', duration=5):
         bottom_rows = [4, 5, 6, 7]
         while time.time() - start_time < duration:
             # Show top
-            for row in top_rows:
-                set_row(row)
-                time.sleep(0.03)
+            for _ in range(4):  # Show top for 4 cycles
+                for row in top_rows:
+                    set_row(row)
+                    time.sleep(0.04)
             # Show bottom
-            for row in bottom_rows:
-                set_row(row)
-                time.sleep(0.03)
+            for _ in range(4):  # Show bottom for 4 cycles
+                for row in bottom_rows:
+                    set_row(row)
+                    time.sleep(0.04)
     
     elif animation_type == 'solid_bar':
         # Single bar cycling through all rows

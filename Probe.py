@@ -1389,7 +1389,7 @@ def test_known_working_pattern():
     while time.time() - start_time < 5:
         for row in test_rows:
             set_row(row)
-            time.sleep(0.003)
+            time.sleep(0.010)  # 10ms per row (increased for brightness)
     
     GPIO.output(OE, GPIO.LOW)
     
@@ -1428,7 +1428,7 @@ def test_h_pattern_vs_working():
     while time.time() - start_time < 3:
         for row in test_rows:
             set_row(row)
-            time.sleep(0.003)
+            time.sleep(0.010)  # 10ms per row (increased for brightness)
     GPIO.output(OE, GPIO.LOW)
     print("TEST 1 complete. Did you see RED/YELLOW/GREEN zones?\n")
     
@@ -1442,7 +1442,7 @@ def test_h_pattern_vs_working():
     while time.time() - start_time < 3:
         for row in test_rows:
             set_row(row)
-            time.sleep(0.003)
+            time.sleep(0.010)  # 10ms per row (increased for brightness)
     GPIO.output(OE, GPIO.LOW)
     print("TEST 2 complete. Did you see an H shape?\n")
 
@@ -1517,7 +1517,7 @@ def display_static_character(char, duration=5, bit_to_use=1):
     while time.time() - start_time < duration:
         for row in test_rows:
             set_row(row)
-            time.sleep(0.003)
+            time.sleep(0.010)  # 10ms per row (increased for brightness)
     
     GPIO.output(OE, GPIO.LOW)
     

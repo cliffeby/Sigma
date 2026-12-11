@@ -1389,16 +1389,10 @@ def display_static_character(char, duration=5, bit_to_use=1):
         print("⚠ WARNING: Pattern is all zeros! Nothing will display!")
         return
     
-    # Send pattern to shift registers
-    print(f"\nSending pattern to shift register...")
-    GPIO.output(STB, GPIO.LOW)
-    for bit in pattern:
-        GPIO.output(DATA, GPIO.HIGH if bit else GPIO.LOW)
-        GPIO.output(CLK, GPIO.HIGH)
-        time.sleep(0.0001)
-        GPIO.output(CLK, GPIO.LOW)
-        time.sleep(0.0001)
-    GPIO.output(STB, GPIO.HIGH)
+    # Send pattern using send_clean (which flushes the chain with 160 leading zeros)
+    print(f"\nSending pattern to shift register (with chain flush)...")
+    send_clean(pattern)
+    
     print("Pattern loaded. Display ON...")
     
     # Display for the specified duration with multiplexing

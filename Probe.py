@@ -1094,18 +1094,20 @@ def production_text_display():
     print(f"\nTest 2: Scrolling pattern (Bits 1+3) on all rows - 32 frames\n")
     
     # Test 2: Scroll the pattern on all rows together
+    # Keep the same pattern on all rows at each scroll position (synchronized scrolling)
     for scroll_pos in range(32):
+        # Rotate pattern for scrolling
+        rotated = pattern[scroll_pos % 64:] + pattern[:scroll_pos % 64]
+        
+        # Send same rotated pattern to ALL rows at this scroll position
         for row in test_rows:
             set_row(row)
-            # Rotate pattern for scrolling
-            rotated = pattern[scroll_pos % 64:] + pattern[:scroll_pos % 64]
             send_clean(rotated)
-            GPIO.output(OE, GPIO.HIGH)
         
+        # Enable display for this frame, keep it on the full duration
+        GPIO.output(OE, GPIO.HIGH)
         time.sleep(scroll_speed)
-        
-        for row in test_rows:
-            GPIO.output(OE, GPIO.LOW)
+        GPIO.output(OE, GPIO.LOW)
     
     print("Scrolling pattern complete.")
     input("See smooth scrolling RED/YELLOW/GREEN zones on all rows? Press Enter...")
@@ -1124,17 +1126,18 @@ def production_text_display():
     print("Sending: visible (32 bits) + blank (32 bits) pattern")
     
     for scroll_pos in range(50):
+        # Rotate for scrolling effect
+        rotated = simple_text[scroll_pos % 64:] + simple_text[:scroll_pos % 64]
+        
+        # Send same rotated pattern to ALL rows at this scroll position
         for row in test_rows:
             set_row(row)
-            # Rotate for scrolling effect
-            rotated = simple_text[scroll_pos % 64:] + simple_text[:scroll_pos % 64]
             send_clean(rotated)
-            GPIO.output(OE, GPIO.HIGH)
         
+        # Enable display for this frame, keep it on the full duration
+        GPIO.output(OE, GPIO.HIGH)
         time.sleep(scroll_speed)
-        
-        for row in test_rows:
-            GPIO.output(OE, GPIO.LOW)
+        GPIO.output(OE, GPIO.LOW)
     
     print("\nSimple text pattern complete.")
     

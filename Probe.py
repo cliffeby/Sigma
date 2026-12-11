@@ -826,7 +826,96 @@ def row_consistency_check():
     GPIO.output(OE, GPIO.LOW)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check)}
+def row7_character_test():
+    # Row 7 exploration: Try drawing and scrolling letters/characters.
+    # Row 7 showed scrolling behavior—test if that can be used for text/animation display.
+    
+    row = 7  # Always use Row 7 for this test
+    set_row(row)
+    
+    # Simple patterns to test: We'll create simple 4-bit encoding for letter shapes
+    # Try different combinations to see if we can create recognizable patterns
+    
+    patterns = [
+        ("Vertical bar (Bit 0 at columns 0,4,8...)", [1, 0, 0, 0] * 16),
+        ("Vertical bar (Bit 1 at columns 1,5,9...)", [0, 1, 0, 0] * 16),
+        ("Vertical bar (Bit 2 at columns 2,6,10...)", [0, 0, 1, 0] * 16),
+        ("Vertical bar (Bit 3 at columns 3,7,11...)", [0, 0, 0, 1] * 16),
+        ("Double bars (Bits 0+2 at columns 0,2,4,6...)", [1, 0, 1, 0] * 16),
+        ("Letter H pattern (attempt)", [1, 0, 1, 0] * 8 + [1, 1, 1, 0] * 8),  # Left bar + middle + right bar
+        ("Letter L pattern (attempt)", [1, 0, 0, 0] * 8 + [1, 1, 1, 1] * 8),  # Vertical then horizontal
+        ("Scrolling dots (Bits 1+3)", [0, 1, 0, 1] * 16),
+        ("Scrolling complex (all bits)", [1, 1, 1, 1] * 16),
+        ("Custom pattern: user input", None),  # Will ask user
+    ]
+    
+    print("\n" + "="*70)
+    print("ROW 7 CHARACTER & LETTER DISPLAY TEST")
+    print("="*70)
+    print("Row 7 shows scrolling behavior. Test if we can use it for text/animation.")
+    print("Each pattern displays for 5 seconds.")
+    print("="*70)
+    
+    results = []
+    
+    for desc, bits in patterns:
+        if bits is None:
+            # Allow custom input
+            custom_input = input(f"\nEnter custom 4-bit pattern (e.g., '1010' or '11001100...') or 'skip': ").strip()
+            if custom_input.lower() == 'skip':
+                continue
+            # Convert input to bit array
+            try:
+                bits = [int(b) for b in custom_input if b in '01']
+                if len(bits) == 0:
+                    print("Invalid input, skipping.")
+                    continue
+                # Pad or truncate to 64 bits
+                bits = (bits * ((64 // len(bits)) + 1))[:64]
+                desc = f"Custom pattern: {custom_input[:20]}"
+            except:
+                print("Invalid input, skipping.")
+                continue
+        
+        full_bits = bits[:64]
+        
+        send_clean(full_bits)
+        GPIO.output(OE, GPIO.HIGH)
+        
+        print(f"\n{desc}")
+        print(f"Bit pattern (first 16): {bits[:16]}")
+        print(f"Visible for 5 seconds - observe the display")
+        print("(Watch for: recognizable letter shape, scrolling animation, text pattern)")
+        
+        time.sleep(5)
+        
+        GPIO.output(OE, GPIO.LOW)
+        
+        observation = input("What did you see? (shape, text, animation, colors): ").strip()
+        results.append((desc, observation))
+        
+        time.sleep(0.3)
+    
+    # Print summary
+    print("\n" + "="*70)
+    print("ROW 7 CHARACTER TEST RESULTS")
+    print("="*70)
+    for desc, observation in results:
+        print(f"\n{desc}:")
+        print(f"  → {observation}")
+    
+    print("\n" + "="*70)
+    print("Analysis:")
+    print("  1. Can we create recognizable letter shapes on Row 7?")
+    print("  2. Does scrolling behavior help create text animation?")
+    print("  3. Can Row 7 be used for status/text display despite anomaly?")
+    print("  4. Best bit pattern for Row 7 character display?")
+    print("="*70)
+    
+    GPIO.output(OE, GPIO.LOW)
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test)}
 
 try:
     while True:

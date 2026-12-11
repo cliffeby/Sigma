@@ -1315,39 +1315,43 @@ def production_text_display():
     GPIO.output(OE, GPIO.LOW)
 
 
-# Simple character patterns for 8-column display (64 bits = 16 × 4-bit groups)
-# Each character is represented as 64 bits where [0,1,0,1] = ON, [0,0,0,0] = OFF
+# Simple character patterns for 8-column display 
+# Need 64 bits total (the display is 16 "4-bit units" wide, or we pad an 8-column pattern)
+# Pattern: 8 columns × 4 bits = 32 bits, repeated to 64 bits for full display width
 SIMPLE_CHARS = {
-    'H': [
-        0, 1, 0, 1,  # Column 0: Bits 1+3 ON
-        0, 0, 0, 0,  # Column 1: OFF
-        0, 1, 0, 1,  # Column 2: Bits 1+3 ON  
-        0, 1, 0, 1,  # Column 3: Bits 1+3 ON (middle bar)
-        0, 1, 0, 1,  # Column 4: Bits 1+3 ON (middle bar)
-        0, 0, 0, 0,  # Column 5: OFF
-        0, 1, 0, 1,  # Column 6: Bits 1+3 ON
-        0, 0, 0, 0,  # Column 7: OFF
-    ],
-    'I': [
-        0, 0, 0, 0,  # Column 0: OFF
-        0, 1, 0, 1,  # Column 1: Bits 1+3 ON
-        0, 1, 0, 1,  # Column 2: Bits 1+3 ON
-        0, 1, 0, 1,  # Column 3: Bits 1+3 ON
-        0, 1, 0, 1,  # Column 4: Bits 1+3 ON
-        0, 1, 0, 1,  # Column 5: Bits 1+3 ON
-        0, 0, 0, 0,  # Column 6: OFF
-        0, 0, 0, 0,  # Column 7: OFF
-    ],
-    'O': [
-        0, 0, 0, 0,  # Column 0: OFF
-        0, 1, 0, 1,  # Column 1: Bits 1+3 ON
-        0, 1, 0, 1,  # Column 2: Bits 1+3 ON
-        0, 1, 0, 1,  # Column 3: Bits 1+3 ON
-        0, 1, 0, 1,  # Column 4: Bits 1+3 ON
-        0, 1, 0, 1,  # Column 5: Bits 1+3 ON
-        0, 0, 0, 0,  # Column 6: OFF
-        0, 0, 0, 0,  # Column 7: OFF
-    ],
+    'H': (
+        [0, 1, 0, 1,  # Column 0: Bits 1+3 ON
+         0, 0, 0, 0,  # Column 1: OFF
+         0, 1, 0, 1,  # Column 2: Bits 1+3 ON  
+         0, 1, 0, 1,  # Column 3: Bits 1+3 ON (middle bar)
+         0, 1, 0, 1,  # Column 4: Bits 1+3 ON (middle bar)
+         0, 0, 0, 0,  # Column 5: OFF
+         0, 1, 0, 1,  # Column 6: Bits 1+3 ON
+         0, 0, 0, 0]  # Column 7: OFF
+        * 2  # Repeat pattern twice to fill 64 bits
+    ),
+    'I': (
+        [0, 0, 0, 0,  # Column 0: OFF
+         0, 1, 0, 1,  # Column 1: Bits 1+3 ON
+         0, 1, 0, 1,  # Column 2: Bits 1+3 ON
+         0, 1, 0, 1,  # Column 3: Bits 1+3 ON
+         0, 1, 0, 1,  # Column 4: Bits 1+3 ON
+         0, 1, 0, 1,  # Column 5: Bits 1+3 ON
+         0, 0, 0, 0,  # Column 6: OFF
+         0, 0, 0, 0]  # Column 7: OFF
+        * 2
+    ),
+    'O': (
+        [0, 0, 0, 0,  # Column 0: OFF
+         0, 1, 0, 1,  # Column 1: Bits 1+3 ON
+         0, 1, 0, 1,  # Column 2: Bits 1+3 ON
+         0, 1, 0, 1,  # Column 3: Bits 1+3 ON
+         0, 1, 0, 1,  # Column 4: Bits 1+3 ON
+         0, 1, 0, 1,  # Column 5: Bits 1+3 ON
+         0, 0, 0, 0,  # Column 6: OFF
+         0, 0, 0, 0]  # Column 7: OFF
+        * 2
+    ),
 }
 
 

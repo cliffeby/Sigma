@@ -279,24 +279,58 @@ def invtest():
 
 
 def sinprobe():
-    # Find what gates U7 pin 2 (SIN): vary the row pins and J2-4 (DATA) statically, read pin 2 each time.
+    # Systematically map which row pins gate U7 pin 2 (SIN).
+    # Test: (1) all rows HIGH, (2) each row pin individually LOW, (3) all LOW.
+    # Measure SIN (U7 pin 2) with DATA HIGH and LOW at each step, then summarize results.
     global CLK, DATA, STB, OE
     saved = (CLK, DATA, STB, OE)
     CLK, DATA, STB, OE = 27, 23, 17, 22
     for p in (CLK, STB, OE):
         GPIO.output(p, GPIO.HIGH)
     rows = [5, 6, 13, 19]
-    configs = [("all four row pins HIGH", [1, 1, 1, 1]), ("all four row pins LOW", [0, 0, 0, 0])]
-    for i, (gpio, j2) in enumerate(zip(rows, (1, 3, 5, 6))):
-        lv = [1, 1, 1, 1]
-        lv[i] = 0
-        configs.append((f"only J2-{j2} (GPIO{gpio}) LOW, others HIGH", lv))
-    for label, lv in configs:
-        for g, v in zip(rows, lv):
-            GPIO.output(g, GPIO.HIGH if v else GPIO.LOW)
+    j2_pins = [1, 3, 5, 6]
+    row_names = ["J2-1 (GPIO5)", "J2-3 (GPIO6)", "J2-5 (GPIO13)", "J2-6 (GPIO19)"]
+
+    results = []
+
+    # Test 1: Baseline - all row pins HIGH
+    for g in rows:
+        GPIO.output(g, GPIO.HIGH)
+    for d in (1, 0):
+        GPIO.output(DATA, GPIO.HIGH if d else GPIO.LOW)
+        result = input(f"Baseline: all row pins HIGH; J2-4 (DATA) = {'HIGH' if d else 'LOW'}. U7 pin 2 voltage? Enter: ").strip()
+        results.append(("all HIGH", "DATA" + ("_H" if d else "_L"), result))
+
+    # Test 2: Each row pin individually LOW, others HIGH
+    for i, (gpio, name) in enumerate(zip(rows, row_names)):
+        for g in rows:
+            GPIO.output(g, GPIO.HIGH)
+        GPIO.output(gpio, GPIO.LOW)
         for d in (1, 0):
             GPIO.output(DATA, GPIO.HIGH if d else GPIO.LOW)
-            input(f"{label}; J2-4 (DATA) {'HIGH' if d else 'LOW'}: voltage on U7 pin 2? Enter...")
+            result = input(f"Only {name} LOW, others HIGH; J2-4 (DATA) = {'HIGH' if d else 'LOW'}. U7 pin 2 voltage? Enter: ").strip()
+            results.append((f"only {name} LOW", "DATA" + ("_H" if d else "_L"), result))
+
+    # Test 3: All row pins LOW
+    for g in rows:
+        GPIO.output(g, GPIO.LOW)
+    for d in (1, 0):
+        GPIO.output(DATA, GPIO.HIGH if d else GPIO.LOW)
+        result = input(f"All row pins LOW; J2-4 (DATA) = {'HIGH' if d else 'LOW'}. U7 pin 2 voltage? Enter: ").strip()
+        results.append(("all LOW", "DATA" + ("_H" if d else "_L"), result))
+
+    # Print summary
+    print("\n" + "="*70)
+    print("SIN (U7 pin 2) MAPPING SUMMARY")
+    print("="*70)
+    print(f"{'Row Config':<30} {'DATA Level':<12} {'U7 pin 2 voltage':<20}")
+    print("-"*70)
+    for config, data_level, voltage in results:
+        print(f"{config:<30} {data_level:<12} {voltage:<20}")
+    print("="*70)
+    print("Analysis: Does SIN respond to individual row pins? Which ones affect it?")
+    print("          Does DATA level affect SIN independently?")
+
     CLK, DATA, STB, OE = saved
 
 

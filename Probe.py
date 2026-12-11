@@ -307,17 +307,22 @@ def slowclk():
     CLK, DATA, STB, OE = 27, 23, 17, 22
     for p in (CLK, STB, OE):
         GPIO.output(p, GPIO.HIGH)
+    log = []
     for d in (1, 0):
         GPIO.output(DATA, GPIO.HIGH if d else GPIO.LOW)
         GPIO.output(STB, GPIO.LOW)
         for k in range(1, 4):
-            input(f"J2-4 (DATA) {'HIGH' if d else 'LOW'}: press Enter to send CLK pulse {k}...")
+            input(f"\n=== DATA run {'HIGH' if d else 'LOW'}, pulse {k} of 3. Press Enter to start the pulse ===")
             GPIO.output(CLK, GPIO.LOW)
             time.sleep(0.2)
-            input(f"  CLK pulse active (J2-8 LOW). Read U7 pins 2, 3, 14. Enter...")
+            a = input(f"[ACTIVE] J2-4 (DATA) = {'HIGH' if d else 'LOW'}, J2-8 (CLK) = LOW. Type U7 pin 2, pin 3, pin 14 (e.g. 0 5 0): ")
             GPIO.output(CLK, GPIO.HIGH)
-            input(f"  CLK idle again. Read U7 pins 2, 3, 14. Enter...")
+            i = input(f"[IDLE]   J2-4 (DATA) = {'HIGH' if d else 'LOW'}, J2-8 (CLK) = HIGH. Type U7 pin 2, pin 3, pin 14 (e.g. 0 0 0): ")
+            log.append((("HIGH" if d else "LOW"), k, a, i))
         GPIO.output(STB, GPIO.HIGH)
+    print("\nDATA   pulse   ACTIVE (p2 p3 p14)   IDLE (p2 p3 p14)")
+    for d, k, a, i in log:
+        print(f"{d:<5}  {k:<5}   {a:<18}   {i}")
     CLK, DATA, STB, OE = saved
 
 

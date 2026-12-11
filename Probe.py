@@ -457,6 +457,7 @@ def slowclk():
 
 def mapchain():
     # Send 4 key patterns to understand chain architecture: total length, bit-to-column mapping, color encoding.
+    # HOLD each pattern visible for 3 seconds so you can observe and describe.
     global CLK, DATA, STB, OE
     saved = (CLK, DATA, STB, OE)
     CLK, DATA, STB, OE = 27, 23, 17, 22
@@ -476,8 +477,8 @@ def mapchain():
     print("\n" + "="*70)
     print("CHAIN ARCHITECTURE MAPPING - 4 Test Patterns")
     print("="*70)
-    print("Each pattern will be sent, then displayed on row", row)
-    print("Observe which columns light, what colors, and in what order.\n")
+    print("Each pattern will display for 3 seconds on row", row)
+    print("Read the pattern while it's visible, then describe it.\n")
 
     results = []
 
@@ -486,13 +487,18 @@ def mapchain():
         GPIO.output(OE, GPIO.HIGH)
         
         print(f"\nPattern: {pattern_name}")
-        print(f"Bits: {len(bits)} total")
+        print(f"Bits sent: {len(bits)} total")
         print("-" * 70)
+        print("DISPLAY IS NOW VISIBLE FOR 3 SECONDS - OBSERVE NOW!")
         
-        # Ask user to observe and describe
+        time.sleep(3)
+        
+        print("Time's up. Describe what you saw.")
+        # Ask user to describe
         observation = input("Panel-by-panel (1-8): describe which columns are lit and what colors. Enter: ").strip()
         results.append((pattern_name, observation))
         
+        GPIO.output(OE, GPIO.LOW)
         time.sleep(0.5)
 
     # Print summary

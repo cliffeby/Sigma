@@ -1317,19 +1317,29 @@ def production_text_display():
 
 # Simple character patterns for 8-column display 
 # Need 64 bits total (the display is 16 "4-bit units" wide, or we pad an 8-column pattern)
-# Pattern: 8 columns × 4 bits = 32 bits, repeated to 64 bits for full display width
+# Character patterns for static display
+# LIMITATION DISCOVERED: Display driver only works with repeating [0,1,0,1] pattern
+# Any variation (sparse patterns, different bit combinations, single bits) fails
+# This suggests a hardware/firmware constraint in the LED driver that requires:
+# - Exactly 4 bits per color unit
+# - Exactly bits 1 and 3 set (Red + Blue = Magenta output)
+# - Constant repetition across all columns
+# Without fixing the driver, all character patterns display the same solid color
 SIMPLE_CHARS = {
-    'TEST1': (
-        [0, 1, 0, 1] * 16  # Working baseline
+    'H': (
+        [0, 1, 0, 1] * 16  # Working pattern (magenta/red+blue solid)
     ),
-    'TEST2': (
-        [0, 1, 0, 1, 0, 1, 0, 1] * 8  # Same pattern, different grouping
+    'I': (
+        [0, 1, 0, 1] * 16
     ),
-    'TEST3': (
-        [0, 1] * 32  # Only bits 0,1 (simpler)
+    'O': (
+        [0, 1, 0, 1] * 16
     ),
-    'TEST4': (
-        [1, 0] * 32  # Only bits 1,0 reversed
+    'L': (
+        [0, 1, 0, 1] * 16
+    ),
+    'E': (
+        [0, 1, 0, 1] * 16
     ),
 }
 

@@ -1339,19 +1339,25 @@ def display_static_character(char, duration=5, bit_to_use=1):
     # Get the character's 5x3 pixel pattern
     char_rows = FONT_5x3[char]
     
+    print(f"Character rows from font:")
+    for i, row in enumerate(char_rows):
+        print(f"  Row {i}: {row}")
+    
     # Build a 64-bit pattern for this character
     # Each pixel expands to 4 bits (one per bit position)
     pattern = []
     
-    for row in char_rows:
+    for row_idx, row in enumerate(char_rows):
+        print(f"\nBuilding bits for font row {row_idx}:")
         # For each pixel in the row (5 pixels)
-        for pixel in row:
+        for pix_idx, pixel in enumerate(row):
             # Expand to 4 bits where only bit_to_use is set if pixel is on
             for bit_idx in range(4):
                 if pixel and bit_idx == bit_to_use:
                     pattern.append(1)
                 else:
                     pattern.append(0)
+            print(f"  Pixel {pix_idx} ({pixel}): bits appended")
     
     # Pad remaining bits to 64 (we have 60 bits from 5 pixels × 3 rows × 4 bits)
     while len(pattern) < 64:
@@ -1359,12 +1365,20 @@ def display_static_character(char, duration=5, bit_to_use=1):
     
     pattern = pattern[:64]  # Ensure exactly 64 bits
     
-    print(f"Pattern ({len(pattern)} bits): {pattern}")
-    print(f"Character rows from font:")
-    for i, row in enumerate(char_rows):
-        print(f"  Row {i}: {row}")
+    print(f"\nFinal pattern ({len(pattern)} bits):")
+    # Print in groups of 4 for readability
+    for i in range(0, len(pattern), 4):
+        print(f"  Bits {i:2d}-{i+3:2d}: {pattern[i:i+4]}")
+    
+    # Count how many 1s are in the pattern
+    ones_count = sum(pattern)
+    print(f"\nTotal 1s in pattern: {ones_count}/{len(pattern)}")
+    
+    if ones_count == 0:
+        print("⚠ WARNING: Pattern is all zeros! Nothing will display!")
     
     # Send pattern to shift registers
+    print(f"\nSending pattern to shift register...")
     GPIO.output(STB, GPIO.LOW)
     for bit in pattern:
         GPIO.output(DATA, GPIO.HIGH if bit else GPIO.LOW)
@@ -1373,12 +1387,13 @@ def display_static_character(char, duration=5, bit_to_use=1):
         GPIO.output(CLK, GPIO.LOW)
         time.sleep(0.0001)
     GPIO.output(STB, GPIO.HIGH)
+    print("Pattern loaded into shift register.")
     
     # Display for the specified duration with multiplexing
     GPIO.output(OE, GPIO.HIGH)
     start_time = time.time()
     
-    print(f"Display is ON - multiplexing rows...")
+    print(f"Display is ON - multiplexing rows for {duration} seconds...")
     
     while time.time() - start_time < duration:
         for row in test_rows:

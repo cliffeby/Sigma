@@ -1577,6 +1577,112 @@ def row_based_character_interactive():
     display_row_based_character(char, duration)
 
 
+def display_row_animation(animation_type='scanner', duration=5):
+    """Display simple row-based animations using row selection.
+    
+    Args:
+        animation_type: Type of animation ('scanner', 'pulse', 'blink', 'solid_bar')
+        duration: Display duration in seconds
+    """
+    hard_reset()
+    
+    print(f"\n{'='*70}")
+    print(f"Row Animation: {animation_type.upper()}")
+    print(f"{'='*70}\n")
+    
+    # Send the [0,1,0,1] pattern
+    pattern = [0, 1, 0, 1] * 16
+    send_clean(pattern)
+    
+    # Enable output
+    GPIO.output(OE, GPIO.HIGH)
+    print(f"Displaying animation '{animation_type}' for {duration} seconds...")
+    
+    start_time = time.time()
+    
+    if animation_type == 'scanner':
+        # Bouncing bar that moves up and down
+        rows = list(range(8))
+        while time.time() - start_time < duration:
+            # Move down
+            for row in rows:
+                set_row(row)
+                time.sleep(0.05)
+                if time.time() - start_time >= duration:
+                    break
+            # Move up
+            for row in reversed(rows):
+                set_row(row)
+                time.sleep(0.05)
+                if time.time() - start_time >= duration:
+                    break
+    
+    elif animation_type == 'pulse':
+        # Rows light up in a wave pattern (bottom to top, then top to bottom)
+        rows = list(range(8))
+        while time.time() - start_time < duration:
+            # Build up from bottom
+            for i in range(len(rows)):
+                active = rows[7-i:8]  # Light up rows from bottom
+                for row in active:
+                    set_row(row)
+                    time.sleep(0.03)
+                if time.time() - start_time >= duration:
+                    break
+            # Clear down
+            for i in range(len(rows)):
+                active = rows[7-i:8-i] if i < 8 else []
+                for row in active:
+                    set_row(row)
+                    time.sleep(0.03)
+                if time.time() - start_time >= duration:
+                    break
+    
+    elif animation_type == 'blink':
+        # Alternating top/bottom halves
+        top_rows = [0, 1, 2, 3]
+        bottom_rows = [4, 5, 6, 7]
+        while time.time() - start_time < duration:
+            # Show top
+            for row in top_rows:
+                set_row(row)
+                time.sleep(0.03)
+            # Show bottom
+            for row in bottom_rows:
+                set_row(row)
+                time.sleep(0.03)
+    
+    elif animation_type == 'solid_bar':
+        # Single bar cycling through all rows
+        rows = list(range(8))
+        while time.time() - start_time < duration:
+            for row in rows:
+                set_row(row)
+                time.sleep(0.1)
+                if time.time() - start_time >= duration:
+                    break
+    
+    else:
+        print(f"Unknown animation type: {animation_type}")
+    
+    GPIO.output(OE, GPIO.LOW)
+    print(f"Animation complete!")
+
+
+def row_animation_interactive():
+    """Interactive row animation display."""
+    animations = ['scanner', 'pulse', 'blink', 'solid_bar']
+    print(f"\nAvailable animations: {', '.join(animations)}")
+    anim = input("Enter animation type (default 'scanner'): ").strip().lower()
+    if not anim or anim not in animations:
+        anim = 'scanner'
+    
+    duration_str = input("Display duration in seconds [5]: ").strip()
+    duration = float(duration_str) if duration_str else 5.0
+    
+    display_row_animation(anim, duration)
+
+
 def display_static_character(char, duration=5, bit_to_use=1):
     """Display a single character statically on all rows.
     
@@ -1681,7 +1787,7 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive)}
 
 try:
     while True:

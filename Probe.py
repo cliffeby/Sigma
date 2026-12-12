@@ -1660,6 +1660,79 @@ def test_single_pixel_patterns():
             print(f"  - {pattern}")
 
 
+def test_working_pattern_details():
+    """Detailed analysis of the 6 working patterns found."""
+    hard_reset()
+    
+    print(f"\n{'='*70}")
+    print("DETAILED ANALYSIS: 6 Working Patterns")
+    print(f"{'='*70}\n")
+    print("For each pattern, describe EXACTLY what you see:")
+    print("- Which columns have pixels lit? (0-7)")
+    print("- What colors? (red, green, blue, magenta, cyan, yellow, white, etc.)")
+    print("- Any columns completely dark?\n")
+    
+    working_patterns_detail = [
+        ("Pattern 1: [0,1,0,1]*16 (baseline)", [0,1,0,1]*16),
+        ("Pattern 2: [0,0,1,0]*16 (green only)", [0,0,1,0]*16),
+        ("Pattern 3: [1,0,0,1]*16 (cols 0+3)", [1,0,0,1]*16),
+        ("Pattern 4: [0,1,0,1]*16 (cols 1+3)", [0,1,0,1]*16),
+        ("Pattern 5: [0]*8+[1]*8 (right half)", [0]*8+[1]*8),
+        ("Pattern 6: [1,0,0]*21+[1] (triple)", [1,0,0]*21+[1]),
+    ]
+    
+    details = []
+    
+    for name, pattern in working_patterns_detail:
+        try:
+            print(f"\n{name}")
+            print(f"Pattern bytes: {pattern}")
+            
+            send_clean(pattern)
+            GPIO.output(OE, GPIO.HIGH)
+            
+            # Display for 3 seconds
+            start = time.time()
+            while time.time() - start < 3:
+                set_row(0)
+                time.sleep(0.01)
+            
+            GPIO.output(OE, GPIO.LOW)
+            
+            # Ask for detailed description
+            description = input("Describe what you see (which columns lit, colors, dark columns): ").strip()
+            details.append((name, pattern, description))
+            
+            time.sleep(1)
+            
+        except Exception as e:
+            print(f"Error: {e}")
+            GPIO.output(OE, GPIO.LOW)
+    
+    # Summary
+    print(f"\n{'='*70}")
+    print("PATTERN ANALYSIS SUMMARY:")
+    print(f"{'='*70}\n")
+    for name, pattern, description in details:
+        print(f"{name}")
+        print(f"  Result: {description}\n")
+    
+    print("This information will help us understand:")
+    print("- Bit-to-pixel mapping")
+    print("- Color encoding")
+    print("- Which columns correspond to which bits")
+    print("- Whether we can make readable characters with different patterns per row")
+
+
+def test_working_patterns_interactive():
+    """Run detailed pattern analysis."""
+    confirm = input("Run detailed pattern analysis? (y/n): ").strip().lower()
+    if confirm == 'y':
+        test_working_pattern_details()
+    else:
+        print("Analysis cancelled.")
+
+
 def test_single_pixel_interactive():
     """Interactive single pixel test."""
     confirm = input("Run single pixel pattern tests? (This will display various patterns. y/n): ").strip().lower()
@@ -1869,7 +1942,7 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive)}
 
 try:
     while True:

@@ -3113,9 +3113,10 @@ def panel_shift_animation(duration=10, num_repeats=3):
     
     test_rows = list(range(7))  # Rows 0-6 ONLY (not row 7!)
     
-    # Pattern: Solid all-bits (red on Panel 4, yellow/green zones)
-    # followed by blank for animation effect
-    pattern = [1, 1, 1, 1] * 8 + [0, 0, 0, 0] * 8  # 64 bits: 32 on, 32 off
+    # Pattern for continuous animation without large blank zones
+    # [1,1,0,0] repeating creates smooth scrolling with continuous motion
+    # Keeps panels mostly lit throughout the cycle (no third-screen blank)
+    pattern = [1, 1, 0, 0] * 16  # 64 bits: alternating 2-on, 2-off pattern
     
     total_start = time.time()
     scroll_speed = 0.06  # Smooth scrolling speed

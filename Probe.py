@@ -3114,18 +3114,17 @@ def panel_shift_animation(duration=10, num_repeats=3):
     test_rows = list(range(7))  # Rows 0-6 ONLY (not row 7!)
     
     # Pattern for color-changing animation across panels
-    # First half: all 8 panels YELLOW (panels 1-8)
-    # Second half: panels 1-4 stay YELLOW, panels 5-8 turn RED
-    # 
     # Encoding:
     # - Yellow = [1,0,0,0] (Bit 0 only)
     # - Red = [0,1,1,1] (Bits 1+2+3)
     # - Each panel is 1 column = 4 bits
     #
-    # Pattern structure (64 bits = 16 columns, but we use 8 panels = 32 bits):
-    # First 32 bits: 8 columns of YELLOW (panels 1-8 all yellow)
-    # Second 32 bits: 4 columns of YELLOW (panels 1-4) + 4 columns of RED (panels 5-8)
-    pattern = [1,0,0,0] * 8 + [1,0,0,0] * 4 + [0,1,1,1] * 4  # 32 bits (8 columns) = complete display
+    # Create full 64-bit patterns (16 columns):
+    # State 1: All 16 columns YELLOW
+    state1_pattern = [1,0,0,0] * 16  # 64 bits all yellow
+    
+    # State 2: First 8 columns YELLOW, Next 8 columns RED
+    state2_pattern = [1,0,0,0] * 8 + [0,1,1,1] * 8  # 64 bits: 8 yellow, 8 red
     
     total_start = time.time()
     state_duration = 1.0  # Show each state for 1 second
@@ -3137,16 +3136,14 @@ def panel_shift_animation(duration=10, num_repeats=3):
             
             print(f"Animation cycle {rep+1}/{num_repeats}...")
             
-            # State 1: All 8 panels YELLOW (first 32 bits)
-            state1 = [1,0,0,0] * 8  # 32 bits all yellow
-            # Pad to 64 bits to match shift register size (pad at END)
-            display1 = state1 + [0] * 32
-            
+            # State 1: All columns YELLOW
             print("  State 1: All panels YELLOW")
-            send_clean(display1)
-            GPIO.output(OE, GPIO.HIGH)
+            for row in test_rows:
+                set_row(row)
+                send_clean(state1_pattern)
+                GPIO.output(OE, GPIO.HIGH)
             
-            # Display state 1 for duration with row multiplexing
+            # Display state 1 for duration
             frame_start = time.time()
             while time.time() - frame_start < state_duration:
                 for row in test_rows:
@@ -3158,16 +3155,14 @@ def panel_shift_animation(duration=10, num_repeats=3):
             if time.time() - total_start >= duration:
                 break
             
-            # State 2: Panels 1-4 YELLOW, Panels 5-8 RED
-            state2 = [1,0,0,0] * 4 + [0,1,1,1] * 4  # 32 bits: yellow then red
-            # Pad to 64 bits to match shift register size (pad at END)
-            display2 = state2 + [0] * 32
-            
+            # State 2: Half YELLOW, Half RED
             print("  State 2: Panels 1-4 YELLOW, Panels 5-8 RED")
-            send_clean(display2)
-            GPIO.output(OE, GPIO.HIGH)
+            for row in test_rows:
+                set_row(row)
+                send_clean(state2_pattern)
+                GPIO.output(OE, GPIO.HIGH)
             
-            # Display state 2 for duration with row multiplexing
+            # Display state 2 for duration
             frame_start = time.time()
             while time.time() - frame_start < state_duration:
                 for row in test_rows:

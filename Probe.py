@@ -1131,18 +1131,18 @@ def production_row_color_decoder():
 
 
 def production_scroll_test():
-    # Test production encoding on rows 0-6 with scrolling using Bits 1+3 (clean zones).
-    # Bits 1+3: Panels 1-3 RED, Panel 4 YELLOW, Panels 5-8 GREEN
+    # Test production encoding on rows 0-6 with scrolling using all bits set (Panel 4 RED).
+    # All bits 0+1+2+3: Panel 4 ALL RED (rest YELLOW/GREEN with red component)
     
     print("\n" + "="*70)
-    print("PRODUCTION SCROLL TEST - Rows 0-6 with Clean Encoding (Bits 1+3)")
+    print("PRODUCTION SCROLL TEST - Rows 0-6 with All-Red Encoding (All bits)")
     print("="*70)
-    print("Using verified encoding: Bits 1+3 → RED/YELLOW/GREEN zones")
+    print("Using all bits set: Panel 4 → ALL RED; Panels 1-3 → YELLOW; Panels 5-8 → GREEN")
     print("Testing scroll on rows 0-6 to verify consistency.")
     print("="*70)
     
-    # Bits 1+3 pattern: creates clean zones [RED][YELLOW][GREEN]
-    # This is the most organized pattern verified in PRODUCTION_ENCODING.md
+    # All bits set pattern: creates maximum red on Panel 4
+    # [1, 1, 1, 1] = bits 0, 1, 2, 3 all set
     
     test_rows = [0, 1, 2, 3, 4, 5, 6]  # All production rows
     scroll_speed = 0.1  # seconds between scroll steps
@@ -1152,25 +1152,25 @@ def production_scroll_test():
         print(f"\n--- Testing Row {row} ---")
         set_row(row)
         
-        # Pattern: Bits 1+3 set → [0, 1, 0, 1] repeating
-        # This creates the organized zones: RED (panels 1-3), YELLOW (panel 4), GREEN (panels 5-8)
-        base_pattern = [0, 1, 0, 1]  # Bits 0, 1, 2, 3 (bit 1 and 3 set)
+        # Pattern: All bits set → [1, 1, 1, 1]
+        # This creates: Panel 4 ALL RED, Panels 1-3 YELLOW, Panels 5-8 GREEN
+        base_pattern = [1, 1, 1, 1]  # All bits 0, 1, 2, 3 set
         
-        print(f"Sending base pattern (Bits 1+3): {base_pattern}")
-        print("Expected: Panels 1-3 RED, Panel 4 YELLOW, Panels 5-8 GREEN")
+        print(f"Sending base pattern (All bits): {base_pattern}")
+        print("Expected: Panel 4 ALL RED, Panels 1-3 YELLOW, Panels 5-8 GREEN")
         
         # Test 1: Static pattern (no scroll)
         full_bits = base_pattern * 16  # 64 bits total (16 columns)
         send_clean(full_bits)
         GPIO.output(OE, GPIO.HIGH)
         
-        print("Static pattern visible (2 seconds). Confirm zones are correct.")
+        print("Static pattern visible (2 seconds). Confirm Panel 4 is RED.")
         time.sleep(2)
         GPIO.output(OE, GPIO.LOW)
         
-        observation = input(f"Row {row} - Confirm zones correct? (y/n): ").strip().lower()
+        observation = input(f"Row {row} - Confirm Panel 4 is RED? (y/n): ").strip().lower()
         if observation != 'y':
-            print(f"⚠ Row {row} encoding mismatch! Expected zones not found.")
+            print(f"⚠ Row {row} encoding mismatch! Red panel not found.")
             continue
         
         # Test 2: Scrolling pattern
@@ -1192,30 +1192,31 @@ def production_scroll_test():
     print("\n" + "="*70)
     print("SCROLL TEST SUMMARY")
     print("="*70)
-    print("If all rows 0-6 showed consistent RED/YELLOW/GREEN zones and scrolled smoothly,")
-    print("then the production encoding is VALIDATED for rows 0-6.")
+    print("If all rows 0-6 showed Panel 4 in RED and scrolled smoothly,")
+    print("then the all-red encoding is VALIDATED for rows 0-6.")
     print("="*70)
     GPIO.output(OE, GPIO.LOW)
 
 
 def production_text_display():
-    # Display scrolling text on rows 0-6 SIMULTANEOUSLY using simple pattern.
+    # Display scrolling text on rows 0-6 SIMULTANEOUSLY using all-red pattern.
     # First test: Show visible pattern to confirm display works
     # Then: Attempt bitmap-based text if basic pattern works
     
     print("\n" + "="*70)
-    print("PRODUCTION TEXT DISPLAY - Quick Test (Rows 0-6)")
+    print("PRODUCTION TEXT DISPLAY - All-Red Test (Rows 0-6)")
     print("="*70)
-    print("Testing text display on all rows simultaneously.")
+    print("Testing text display on all rows simultaneously with all-red encoding.")
     print("="*70)
     
     test_rows = list(range(7))  # Rows 0-6
     scroll_speed = 0.08
     
-    print(f"Test 1: Static pattern (Bits 1+3) on all rows - 2 seconds\n")
+    print(f"Test 1: Static pattern (All bits) on all rows - 2 seconds\n")
     
     # Test 1: Show static pattern first to verify display works
-    pattern = [0, 1, 0, 1] * 16
+    # All bits set: Panel 4 RED, Panels 1-3 YELLOW, Panels 5-8 GREEN
+    pattern = [1, 1, 1, 1] * 16
     for row in test_rows:
         set_row(row)
         send_clean(pattern)
@@ -1227,9 +1228,9 @@ def production_text_display():
         GPIO.output(OE, GPIO.LOW)
     
     print("Static pattern complete.")
-    input("See RED/YELLOW/GREEN zones on all rows? Press Enter to continue scrolling test...")
+    input("See Panel 4 RED on all rows? Press Enter to continue scrolling test...")
     
-    print(f"\nTest 2: Scrolling pattern (Bits 1+3) on all rows - 32 frames\n")
+    print(f"\nTest 2: Scrolling pattern (All bits) on all rows - 32 frames\n")
     
     # Test 2: Scroll the pattern on all rows together
     # Key: send pattern ONCE, then rapidly cycle row selection while OE stays HIGH
@@ -1260,20 +1261,20 @@ def production_text_display():
         GPIO.output(OE, GPIO.LOW)
     
     print("Scrolling pattern complete.")
-    input("See smooth scrolling RED/YELLOW/GREEN zones on all rows? Press Enter...")
+    input("See smooth scrolling RED (Panel 4) on all rows? Press Enter...")
     
     print(f"\nTest 3: Simple text pattern - alternating on/off\n")
     
     # Test 3: Try a simple repeating pattern (not complex bitmap)
-    # Use Bits 1+3 for visible, Bits 0+0+0+0 for blank
+    # Use all bits for visible, Bits 0+0+0+0 for blank
     # Create a simple pattern: visible-blank-visible-blank-... repeating
-    text_pattern_visible = [0, 1, 0, 1] * 8  # 32 bits visible
+    text_pattern_visible = [1, 1, 1, 1] * 8  # 32 bits visible (all red)
     text_pattern_blank = [0, 0, 0, 0] * 8    # 32 bits blank
     
     # Combine for 64 bits: visible half, blank half
     simple_text = text_pattern_visible + text_pattern_blank
     
-    print("Sending: visible (32 bits) + blank (32 bits) pattern")
+    print("Sending: visible (32 bits all-red) + blank (32 bits) pattern")
     
     for scroll_pos in range(50):
         # Rotate for scrolling effect
@@ -1327,19 +1328,19 @@ def production_text_display():
 # Without fixing the driver, all character patterns display the same solid color
 SIMPLE_CHARS = {
     'H': (
-        [0, 1, 0, 1] * 16  # Working pattern (magenta/red+blue solid)
+        [1, 1, 1, 1] * 16  # All bits set: Panel 4 is RED, others have red component
     ),
     'I': (
-        [0, 1, 0, 1] * 16
+        [1, 1, 1, 1] * 16
     ),
     'O': (
-        [0, 1, 0, 1] * 16
+        [1, 1, 1, 1] * 16
     ),
     'L': (
-        [0, 1, 0, 1] * 16
+        [1, 1, 1, 1] * 16
     ),
     'E': (
-        [0, 1, 0, 1] * 16
+        [1, 1, 1, 1] * 16
     ),
 }
 

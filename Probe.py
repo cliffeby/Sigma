@@ -3114,18 +3114,17 @@ def panel_shift_animation(duration=10, num_repeats=3):
     test_rows = list(range(7))  # Rows 0-6 ONLY (not row 7!)
     
     # Pattern for color-changing animation across panels
-    # Encoding:
-    # - Yellow/Default = [1,0,0,0] (Bit 0 only) OR [0,0,0,0]
-    # - Red = [0,1,1,1] (Bits 1+2+3)
-    # - Full color = [1,1,1,1] (all bits set)
-    # - Each panel is 1 column = 4 bits
+    # Based on observed behavior:
+    # - [0,0,0,0] shows blank
+    # - [0,1,1,1] shows red + mixed colors
+    # - [1,1,1,1] works for all-on patterns
     #
     # Create full 64-bit patterns (16 columns):
-    # State 1: All 16 columns - use [0,0,0,0] for yellow/visible
-    state1_pattern = [0,0,0,0] * 16  # 64 bits all zeros (should show yellow)
+    # State 1: All 16 columns - use [1,1,1,1] for full visibility
+    state1_pattern = [1,1,1,1] * 16  # 64 bits all ones (should show full color)
     
-    # State 2: First 8 columns [0,0,0,0], Next 8 columns RED [0,1,1,1]
-    state2_pattern = [0,0,0,0] * 8 + [0,1,1,1] * 8  # 64 bits: yellow + red
+    # State 2: First 8 columns full, Next 8 columns RED [0,1,1,1]
+    state2_pattern = [1,1,1,1] * 8 + [0,1,1,1] * 8  # 64 bits: full + red
     
     total_start = time.time()
     state_duration = 1.0  # Show each state for 1 second
@@ -3137,8 +3136,8 @@ def panel_shift_animation(duration=10, num_repeats=3):
             
             print(f"Animation cycle {rep+1}/{num_repeats}...")
             
-            # State 1: All columns visible (yellow)
-            print("  State 1: All panels visible (yellow)")
+            # State 1: All columns full color
+            print("  State 1: All panels full color")
             for row in test_rows:
                 set_row(row)
                 send_clean(state1_pattern)
@@ -3156,8 +3155,8 @@ def panel_shift_animation(duration=10, num_repeats=3):
             if time.time() - total_start >= duration:
                 break
             
-            # State 2: Half visible, Half RED
-            print("  State 2: Panels 1-4 visible, Panels 5-8 RED")
+            # State 2: Half full, Half RED
+            print("  State 2: Panels 1-4 full, Panels 5-8 RED")
             for row in test_rows:
                 set_row(row)
                 send_clean(state2_pattern)

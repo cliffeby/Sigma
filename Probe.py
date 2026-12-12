@@ -3087,16 +3087,17 @@ def text_display_interactive():
 
 
 # PANEL SHIFT ANIMATION (Option 43)
-# Discovered from testing: scrolling creates a panel-shift effect
-# where full panels move left-to-right with continuous color
-# This is perfect for progressive display animations!
+# Uses the same clean multiplexing approach as Option 25
+# but creates continuous scrolling animation
 
 def panel_shift_animation(duration=10, num_repeats=3):
-    """Create panel-shift animation effect using discovered scrolling behavior.
+    """Create panel-shift animation effect using clean multiplexing.
     
-    The hardware creates a continuous left-to-right panel animation
-    by shifting the data bits through the shift registers. This creates
-    an attractive scrolling effect with colored panels.
+    Uses the same proven approach as Option 25 (production_text_display):
+    - Send pattern ONCE to shift registers
+    - Multiplex through rows 0-6 ONLY (excludes row 7)
+    - Keep OE HIGH during multiplexing
+    - Creates smooth left-to-right scrolling animation
     
     Args:
         duration: Total display duration in seconds
@@ -3105,77 +3106,62 @@ def panel_shift_animation(duration=10, num_repeats=3):
     hard_reset()
     
     print(f"\n{'='*70}")
-    print("PANEL SHIFT ANIMATION - Hardware scrolling effect")
+    print("PANEL SHIFT ANIMATION - Clean Scrolling Display")
     print(f"{'='*70}")
-    print("Creating colored panels that scroll left-to-right continuously...")
-    print("This uses the discovered panel-shift animation effect!\n")
+    print("Using same multiplexing as Option 25 (excludes row 7 interference)")
+    print("Creating smooth left-to-right colored panel animation...\n")
     
-    # Create repeating pattern of colored sections
-    # Using all bits set [1,1,1,1] to get max red on Panel 4
-    # This will scroll and create visual animation
+    test_rows = list(range(7))  # Rows 0-6 ONLY (not row 7!)
     
-    # Pattern 1: Solid red (all bits) followed by blank
-    pattern_red_scroll = [1, 1, 1, 1] * 8 + [0, 0, 0, 0] * 8  # 64 bits
-    
-    # Pattern 2: Alternating red-blank for striped effect
-    pattern_striped = ([1, 1, 1, 1] * 2 + [0, 0, 0, 0] * 2) * 4  # 64 bits
-    
-    # Pattern 3: Red wave effect
-    pattern_wave = [1, 1, 1, 1] * 4 + [0, 0, 0, 0] * 4 + [1, 1, 1, 1] * 4 + [0, 0, 0, 0] * 4
-    
-    patterns = [
-        ("Solid Red Scroll", pattern_red_scroll, 0.08),
-        ("Striped Animation", pattern_striped, 0.06),
-        ("Wave Pattern", pattern_wave, 0.08),
-    ]
+    # Pattern: Solid all-bits (red on Panel 4, yellow/green zones)
+    # followed by blank for animation effect
+    pattern = [1, 1, 1, 1] * 8 + [0, 0, 0, 0] * 8  # 64 bits: 32 on, 32 off
     
     total_start = time.time()
+    scroll_speed = 0.06  # Smooth scrolling speed
     
     try:
         for rep in range(num_repeats):
-            print(f"\n--- Repeat {rep+1}/{num_repeats} ---")
+            if time.time() - total_start >= duration:
+                break
             
-            for pattern_name, pattern_bits, scroll_speed in patterns:
-                print(f"Playing: {pattern_name}...")
-                
-                # Calculate how many scroll steps fit in remaining time
-                pattern_start = time.time()
-                scroll_step = 0
-                
-                while time.time() - total_start < duration and time.time() - pattern_start < 2.5:
-                    # Rotate pattern for scrolling effect
-                    rotated = pattern_bits[scroll_step % 64:] + pattern_bits[:scroll_step % 64]
-                    
-                    # Send to all rows simultaneously
-                    GPIO.output(STB, GPIO.LOW)
-                    for b in rotated:
-                        GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
-                        GPIO.output(CLK, GPIO.HIGH)
-                        time.sleep(0.0001)
-                        GPIO.output(CLK, GPIO.LOW)
-                        time.sleep(0.0001)
-                    GPIO.output(STB, GPIO.HIGH)
-                    
-                    # Keep output on for multiplexed display
-                    GPIO.output(OE, GPIO.HIGH)
-                    
-                    # Multiplex through all rows
-                    for row in range(8):
-                        set_row(row)
-                        time.sleep(0.002)
-                    
-                    scroll_step += 1
-                    time.sleep(scroll_speed)
-                
+            print(f"Animation cycle {rep+1}/{num_repeats}...")
+            
+            # Scroll through 64 positions (full shift register rotation)
+            for scroll_pos in range(64):
                 if time.time() - total_start >= duration:
                     break
+                
+                # Rotate pattern for scrolling effect
+                rotated = pattern[scroll_pos:] + pattern[:scroll_pos]
+                
+                # Send pattern to shift registers ONCE at this scroll position
+                GPIO.output(STB, GPIO.LOW)
+                for b in rotated:
+                    GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
+                    GPIO.output(CLK, GPIO.HIGH)
+                    time.sleep(0.0001)
+                    GPIO.output(CLK, GPIO.LOW)
+                    time.sleep(0.0001)
+                GPIO.output(STB, GPIO.HIGH)
+                
+                # Now keep OE HIGH and rapidly cycle through rows 0-6 for multiplexing
+                GPIO.output(OE, GPIO.HIGH)
+                frame_start = time.time()
+                
+                # Multiplex ONLY rows 0-6 (this is the key to avoiding row 7 interference)
+                while time.time() - frame_start < scroll_speed:
+                    for row in test_rows:  # 0-6 only
+                        set_row(row)
+                        time.sleep(0.003)  # 3ms per row display
+                
+                GPIO.output(OE, GPIO.LOW)
     finally:
         GPIO.output(OE, GPIO.LOW)
     
     print(f"\n{'='*70}")
     print("Animation complete!")
-    print("This panel-shift effect creates smooth left-to-right motion")
-    print("with continuous colored panels - perfect for progressive display!")
+    print("Clean scrolling display with no row 7 interference")
     print(f"{'='*70}")
 
 

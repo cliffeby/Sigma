@@ -3139,18 +3139,11 @@ def panel_shift_animation(duration=10, num_repeats=3):
             
             # State 1: All 8 panels YELLOW (first 32 bits)
             state1 = [1,0,0,0] * 8  # 32 bits all yellow
-            # Pad to 64 bits to match shift register size
+            # Pad to 64 bits to match shift register size (pad at END)
             display1 = state1 + [0] * 32
             
             print("  State 1: All panels YELLOW")
-            GPIO.output(STB, GPIO.LOW)
-            for b in display1:
-                GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
-                GPIO.output(CLK, GPIO.HIGH)
-                time.sleep(0.0001)
-                GPIO.output(CLK, GPIO.LOW)
-                time.sleep(0.0001)
-            GPIO.output(STB, GPIO.HIGH)
+            send_clean(display1)
             GPIO.output(OE, GPIO.HIGH)
             
             # Display state 1 for duration with row multiplexing
@@ -3167,18 +3160,11 @@ def panel_shift_animation(duration=10, num_repeats=3):
             
             # State 2: Panels 1-4 YELLOW, Panels 5-8 RED
             state2 = [1,0,0,0] * 4 + [0,1,1,1] * 4  # 32 bits: yellow then red
-            # Pad to 64 bits to match shift register size
+            # Pad to 64 bits to match shift register size (pad at END)
             display2 = state2 + [0] * 32
             
             print("  State 2: Panels 1-4 YELLOW, Panels 5-8 RED")
-            GPIO.output(STB, GPIO.LOW)
-            for b in display2:
-                GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
-                GPIO.output(CLK, GPIO.HIGH)
-                time.sleep(0.0001)
-                GPIO.output(CLK, GPIO.LOW)
-                time.sleep(0.0001)
-            GPIO.output(STB, GPIO.HIGH)
+            send_clean(display2)
             GPIO.output(OE, GPIO.HIGH)
             
             # Display state 2 for duration with row multiplexing

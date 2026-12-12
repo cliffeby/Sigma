@@ -1640,14 +1640,17 @@ def display_row_animation(animation_type='scanner', duration=5):
                     time.sleep(0.04)
     
     elif animation_type == 'solid_bar':
-        # Single bar cycling through all rows
+        # Single bar bouncing up and down (like scanner but with 0.1s timing)
         rows = list(range(8))
         while time.time() - start_time < duration:
+            # Move down (0 to 7)
             for row in rows:
                 set_row(row)
                 time.sleep(0.1)
-                if time.time() - start_time >= duration:
-                    break
+            # Move up (7 to 0)
+            for row in reversed(rows):
+                set_row(row)
+                time.sleep(0.1)
     
     else:
         print(f"Unknown animation type: {animation_type}")

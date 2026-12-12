@@ -3113,14 +3113,22 @@ def panel_shift_animation(duration=10, num_repeats=3):
     
     test_rows = list(range(7))  # Rows 0-6 ONLY (not row 7!)
     
-    # Pattern for smooth scrolling animation
-    # Create a repeating pattern: ALL red (no blank columns in first 3 panels)
-    # Each column is 4 bits for RGBY: [1,1,1,1] = red, [0,0,0,0] = dark
-    # Use all 1s for a continuous red band that scrolls smoothly
-    pattern = [1,1,1,1] * 16  # All bits set to 1 (all-red), 64 bits = 16 columns
+    # Pattern for color-changing animation across panels
+    # First half: all 8 panels YELLOW (panels 1-8)
+    # Second half: panels 1-4 stay YELLOW, panels 5-8 turn RED
+    # 
+    # Encoding:
+    # - Yellow = [1,0,0,0] (Bit 0 only)
+    # - Red = [0,1,1,1] (Bits 1+2+3)
+    # - Each panel is 1 column = 4 bits
+    #
+    # Pattern structure (64 bits = 16 columns, but we use 8 panels = 32 bits):
+    # First 32 bits: 8 columns of YELLOW (panels 1-8 all yellow)
+    # Second 32 bits: 4 columns of YELLOW (panels 1-4) + 4 columns of RED (panels 5-8)
+    pattern = [1,0,0,0] * 8 + [1,0,0,0] * 4 + [0,1,1,1] * 4  # 32 bits (8 columns) = complete display
     
     total_start = time.time()
-    scroll_speed = 0.08  # Smooth scrolling speed
+    state_duration = 1.0  # Show each state for 1 second
     
     try:
         for rep in range(num_repeats):
@@ -3129,39 +3137,58 @@ def panel_shift_animation(duration=10, num_repeats=3):
             
             print(f"Animation cycle {rep+1}/{num_repeats}...")
             
-            # Scroll through 64 column positions (4 complete cycles before repeating)
-            # Rotate by 4 bits at a time (1 full column) instead of 1 bit at a time
-            for column_pos in range(64):
-                if time.time() - total_start >= duration:
-                    break
-                
-                # Rotate pattern by 4-bit chunks (full columns)
-                # This creates column-by-column scrolling instead of bit-by-bit flicker
-                # Use modulo to keep rotation within the 64-bit pattern bounds
-                rotate_amount = (column_pos * 4) % len(pattern)
-                rotated = pattern[rotate_amount:] + pattern[:rotate_amount]
-                
-                # Send pattern to shift registers ONCE at this scroll position
-                GPIO.output(STB, GPIO.LOW)
-                for b in rotated:
-                    GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
-                    GPIO.output(CLK, GPIO.HIGH)
-                    time.sleep(0.0001)
-                    GPIO.output(CLK, GPIO.LOW)
-                    time.sleep(0.0001)
-                GPIO.output(STB, GPIO.HIGH)
-                
-                # Now keep OE HIGH and rapidly cycle through rows 0-6 for multiplexing
-                GPIO.output(OE, GPIO.HIGH)
-                frame_start = time.time()
-                
-                # Multiplex ONLY rows 0-6 (this is the key to avoiding row 7 interference)
-                while time.time() - frame_start < scroll_speed:
-                    for row in test_rows:  # 0-6 only
-                        set_row(row)
-                        time.sleep(0.003)  # 3ms per row display
-                
-                GPIO.output(OE, GPIO.LOW)
+            # State 1: All 8 panels YELLOW (first 32 bits)
+            state1 = [1,0,0,0] * 8  # 32 bits all yellow
+            # Pad to 64 bits to match shift register size
+            display1 = state1 + [0] * 32
+            
+            print("  State 1: All panels YELLOW")
+            GPIO.output(STB, GPIO.LOW)
+            for b in display1:
+                GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
+                GPIO.output(CLK, GPIO.HIGH)
+                time.sleep(0.0001)
+                GPIO.output(CLK, GPIO.LOW)
+                time.sleep(0.0001)
+            GPIO.output(STB, GPIO.HIGH)
+            GPIO.output(OE, GPIO.HIGH)
+            
+            # Display state 1 for duration with row multiplexing
+            frame_start = time.time()
+            while time.time() - frame_start < state_duration:
+                for row in test_rows:
+                    set_row(row)
+                    time.sleep(0.003)
+            
+            GPIO.output(OE, GPIO.LOW)
+            
+            if time.time() - total_start >= duration:
+                break
+            
+            # State 2: Panels 1-4 YELLOW, Panels 5-8 RED
+            state2 = [1,0,0,0] * 4 + [0,1,1,1] * 4  # 32 bits: yellow then red
+            # Pad to 64 bits to match shift register size
+            display2 = state2 + [0] * 32
+            
+            print("  State 2: Panels 1-4 YELLOW, Panels 5-8 RED")
+            GPIO.output(STB, GPIO.LOW)
+            for b in display2:
+                GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
+                GPIO.output(CLK, GPIO.HIGH)
+                time.sleep(0.0001)
+                GPIO.output(CLK, GPIO.LOW)
+                time.sleep(0.0001)
+            GPIO.output(STB, GPIO.HIGH)
+            GPIO.output(OE, GPIO.HIGH)
+            
+            # Display state 2 for duration with row multiplexing
+            frame_start = time.time()
+            while time.time() - frame_start < state_duration:
+                for row in test_rows:
+                    set_row(row)
+                    time.sleep(0.003)
+            
+            GPIO.output(OE, GPIO.LOW)
     finally:
         GPIO.output(OE, GPIO.LOW)
     

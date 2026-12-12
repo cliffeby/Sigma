@@ -1760,6 +1760,143 @@ def pattern_based_character_interactive():
     display_pattern_based_character(char, duration)
 
 
+# BITMAP-BASED CHARACTER DISPLAY (Option 34)
+# Key insight: The 64-bit shift register can store 8 pixels per row (8 columns of 1 bit each).
+# Instead of repeating a 4-bit pattern 16 times, we use 8 bits per pixel position:
+# bit_i = 1 means pixel i is ON, 0 means pixel i is OFF.
+# Different rows can have different bitmap patterns independently!
+
+BITMAP_FONT = {
+    'I': [
+        [1, 1, 1, 1, 1, 1, 1, 1],  # Row 0: full bar
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 1: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 2: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 3: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 4: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 5: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 6: center
+        [1, 1, 1, 1, 1, 1, 1, 1],  # Row 7: full bar
+    ],
+    'L': [
+        [1, 0, 0, 0, 0, 0, 0, 0],  # Row 0: left
+        [1, 0, 0, 0, 0, 0, 0, 0],  # Row 1: left
+        [1, 0, 0, 0, 0, 0, 0, 0],  # Row 2: left
+        [1, 0, 0, 0, 0, 0, 0, 0],  # Row 3: left
+        [1, 0, 0, 0, 0, 0, 0, 0],  # Row 4: left
+        [1, 0, 0, 0, 0, 0, 0, 0],  # Row 5: left
+        [1, 0, 0, 0, 0, 0, 0, 0],  # Row 6: left
+        [1, 1, 1, 1, 1, 1, 1, 1],  # Row 7: bottom bar
+    ],
+    'T': [
+        [1, 1, 1, 1, 1, 1, 1, 1],  # Row 0: top bar
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 1: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 2: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 3: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 4: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 5: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 6: center
+        [0, 0, 1, 1, 0, 0, 0, 0],  # Row 7: center
+    ],
+    'H': [
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 0: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 1: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 2: left and right
+        [1, 1, 1, 1, 1, 1, 1, 1],  # Row 3: middle bar
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 4: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 5: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 6: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 7: left and right
+    ],
+    'O': [
+        [0, 1, 1, 1, 1, 1, 1, 0],  # Row 0: top
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 1: sides
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 2: sides
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 3: sides
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 4: sides
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 5: sides
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 6: sides
+        [0, 1, 1, 1, 1, 1, 1, 0],  # Row 7: bottom
+    ],
+    'U': [
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 0: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 1: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 2: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 3: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 4: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 5: left and right
+        [1, 0, 0, 0, 0, 0, 0, 1],  # Row 6: left and right
+        [0, 1, 1, 1, 1, 1, 1, 0],  # Row 7: bottom
+    ],
+}
+
+
+def display_bitmap_character(char='I', duration=5):
+    """Display character using 8-pixel bitmap per row.
+    
+    Each row gets an 8-bit bitmap where each bit represents a column pixel.
+    1 = pixel ON, 0 = pixel OFF. This creates true character shapes!
+    
+    Args:
+        char: Character key from BITMAP_FONT
+        duration: Display duration in seconds
+    """
+    hard_reset()
+    
+    char = char.upper()
+    if char not in BITMAP_FONT:
+        print(f"Character '{char}' not in BITMAP_FONT.")
+        print(f"Available: {', '.join(BITMAP_FONT.keys())}")
+        return
+    
+    bitmap_rows = BITMAP_FONT[char]
+    
+    print(f"\n{'='*70}")
+    print(f"Bitmap-Based Character: '{char}'")
+    print(f"{'='*70}")
+    print(f"Display duration: {duration} seconds\n")
+    
+    for row_idx, bitmap in enumerate(bitmap_rows):
+        bitmap_str = ''.join(['█' if bit else '░' for bit in bitmap])
+        print(f"Row {row_idx}: {bitmap_str} {bitmap}")
+    
+    print()
+    
+    start_time = time.time()
+    
+    while time.time() - start_time < duration:
+        # Cycle through each row with its bitmap
+        for row_idx, bitmap in enumerate(bitmap_rows):
+            # Convert 8-bit bitmap to 64-bit pattern by repeating each bit 8 times
+            # This fills all 8 columns with the same pixel state
+            pattern = []
+            for bit in bitmap:
+                pattern.extend([bit] * 8)  # Each pixel repeated 8 times across columns
+            
+            send_clean(pattern)
+            GPIO.output(OE, GPIO.HIGH)
+            
+            set_row(row_idx)
+            time.sleep(0.05)  # 50ms per row
+            
+            GPIO.output(OE, GPIO.LOW)
+    
+    print(f"Display complete!")
+
+
+def bitmap_character_interactive():
+    """Interactive bitmap-based character display."""
+    print(f"\nAvailable characters: {', '.join(BITMAP_FONT.keys())}")
+    char = input("Enter a character (default 'I'): ").strip()
+    if not char:
+        char = 'I'
+    char = char[0].upper()
+    
+    duration_str = input("Display duration in seconds [5]: ").strip()
+    duration = float(duration_str) if duration_str else 5.0
+    
+    display_bitmap_character(char, duration)
+
+
 def test_working_pattern_details():
     """Detailed analysis of the 6 working patterns found."""
     hard_reset()
@@ -2137,7 +2274,7 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive), "34": ("bitmap character: 8-pixel per-row bitmaps (TRUE character shapes)", bitmap_character_interactive)}
 
 try:
     while True:

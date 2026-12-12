@@ -2491,23 +2491,26 @@ def display_simple_character_fast(char='I', duration=5, row_dwell_ms=10):
     
     print(f"\nCharacter should appear as a persistent shape (not scrolling)!\n")
     
+    # CRITICAL: Turn ON output ONCE and keep it on during entire display
+    GPIO.output(OE, GPIO.HIGH)
+    
     start_time = time.time()
     cycle_count = 0
     
-    while time.time() - start_time < duration:
-        # Rapidly cycle through all rows
-        for row_idx, pattern_num in enumerate(patterns):
-            full_pattern = [0] * 56 + pattern_num_to_bits(pattern_num) + pattern_num_to_bits(pattern_num)
+    try:
+        while time.time() - start_time < duration:
+            # Rapidly cycle through all rows WITHOUT turning output off
+            for row_idx, pattern_num in enumerate(patterns):
+                full_pattern = [0] * 56 + pattern_num_to_bits(pattern_num) + pattern_num_to_bits(pattern_num)
+                
+                send_clean(full_pattern)
+                set_row(row_idx)
+                
+                time.sleep(row_dwell_sec)
             
-            send_clean(full_pattern)
-            GPIO.output(OE, GPIO.HIGH)
-            
-            set_row(row_idx)
-            time.sleep(row_dwell_sec)
-            
-            GPIO.output(OE, GPIO.LOW)
-        
-        cycle_count += 1
+            cycle_count += 1
+    finally:
+        GPIO.output(OE, GPIO.LOW)
     
     print(f"Display complete! ({cycle_count} complete cycles)")
 

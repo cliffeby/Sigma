@@ -1897,6 +1897,74 @@ def bitmap_character_interactive():
     display_bitmap_character(char, duration)
 
 
+# DIAGNOSTIC: Map pixel-to-bit layout (Option 35)
+def pixel_mapping_diagnostic():
+    """Discover the actual pixel-to-bit mapping on the display.
+    
+    Tests individual bit positions to see which pixels light up.
+    Helps understand the physical layout and panel organization.
+    """
+    hard_reset()
+    
+    print(f"\n{'='*70}")
+    print("PIXEL MAPPING DIAGNOSTIC - Test each bit position")
+    print(f"{'='*70}\n")
+    
+    print("Testing one bit at a time to map which pixel lights up...")
+    print("Watch carefully and describe which pixel lights and where it is.\n")
+    
+    for bit_pos in range(64):
+        # Create a pattern with only one bit set
+        pattern = [1 if i == bit_pos else 0 for i in range(64)]
+        
+        print(f"Bit {bit_pos:2d}: ", end="", flush=True)
+        
+        send_clean(pattern)
+        GPIO.output(OE, GPIO.HIGH)
+        
+        set_row(0)
+        time.sleep(0.3)  # Hold for 300ms so user can observe
+        
+        GPIO.output(OE, GPIO.LOW)
+        time.sleep(0.2)  # Pause between tests
+        
+        if (bit_pos + 1) % 8 == 0:
+            print("(end of group)")
+        else:
+            print()
+    
+    print(f"\nDiagnostic complete!")
+    print("Please describe which pixels lit and their positions (top-left=0, top-right=7, etc.)")
+
+
+def pixel_mapping_interactive():
+    """Run pixel mapping diagnostic and collect user observations."""
+    input("Press Enter to start pixel mapping diagnostic...")
+    pixel_mapping_diagnostic()
+    
+    print(f"\n{'='*70}")
+    print("OBSERVATIONS")
+    print(f"{'='*70}")
+    print("Which bit positions correspond to which pixels?")
+    print("Format: 'Bit X lights pixel at [position/panel/location]'")
+    print()
+    
+    observations = []
+    while True:
+        obs = input("Enter observation (or 'done'): ").strip()
+        if obs.lower() == 'done':
+            break
+        if obs:
+            observations.append(obs)
+    
+    if observations:
+        print(f"\nObservations recorded:")
+        for obs in observations:
+            print(f"  - {obs}")
+    
+    return observations
+
+
 def test_working_pattern_details():
     """Detailed analysis of the 6 working patterns found."""
     hard_reset()
@@ -2274,7 +2342,7 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive), "34": ("bitmap character: 8-pixel per-row bitmaps (TRUE character shapes)", bitmap_character_interactive)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive), "34": ("bitmap character: 8-pixel per-row bitmaps (TRUE character shapes)", bitmap_character_interactive), "35": ("pixel mapping: discover bit-to-pixel layout (DIAGNOSTIC)", pixel_mapping_interactive)}
 
 try:
     while True:

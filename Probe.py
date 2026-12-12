@@ -3114,11 +3114,10 @@ def panel_shift_animation(duration=10, num_repeats=3):
     test_rows = list(range(7))  # Rows 0-6 ONLY (not row 7!)
     
     # Pattern for smooth scrolling animation
-    # Create a repeating pattern: 3 lit columns (all-red), 1 dark column
+    # Create a repeating pattern: ALL red (no blank columns in first 3 panels)
     # Each column is 4 bits for RGBY: [1,1,1,1] = red, [0,0,0,0] = dark
-    # This repeats throughout the 64 bits so there's no huge blank zone
-    # When rotated by 4 bits, the dark column shifts position smoothly
-    pattern = ([1,1,1,1] * 3 + [0,0,0,0]) * 4  # 16 bits (4 columns) * 4 repeats = 64 bits
+    # Use all 1s for a continuous red band that scrolls smoothly
+    pattern = [1,1,1,1] * 16  # All bits set to 1 (all-red), 64 bits = 16 columns
     
     total_start = time.time()
     scroll_speed = 0.08  # Smooth scrolling speed
@@ -3138,7 +3137,8 @@ def panel_shift_animation(duration=10, num_repeats=3):
                 
                 # Rotate pattern by 4-bit chunks (full columns)
                 # This creates column-by-column scrolling instead of bit-by-bit flicker
-                rotate_amount = column_pos * 4  # 4 bits per column
+                # Use modulo to keep rotation within the 64-bit pattern bounds
+                rotate_amount = (column_pos * 4) % len(pattern)
                 rotated = pattern[rotate_amount:] + pattern[:rotate_amount]
                 
                 # Send pattern to shift registers ONCE at this scroll position

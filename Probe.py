@@ -3086,7 +3086,111 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive), "34": ("bitmap character: 8-pixel per-row bitmaps (TRUE character shapes)", bitmap_character_interactive), "35": ("pixel mapping: discover bit-to-pixel layout (DIAGNOSTIC)", pixel_mapping_interactive), "35b": ("simple pixel mapping: test 4 bits individually (SIMPLER)", simple_pixel_mapping_interactive), "36": ("CORRECTED bitmap character: using Bit 3 as ENABLE", corrected_bitmap_character_interactive), "37": ("panel mapping: discover bit-to-panel layout", panel_mapping_interactive), "38": ("active bits pattern mapping: test 16 patterns on bits 56-63", pattern_to_bit_mapping_interactive), "39": ("simple character display: readable I/L/T/H/O/U", simple_character_interactive), "40": ("FAST-REFRESH character: persistence of vision (~15ms per row)", simple_character_fast_interactive), "41": ("refresh rate test: find minimum dwell time (2/3/5/10/20ms)", test_refresh_rate_interactive), "42": ("animated sequences: use hardware row-scan for creative animations", animated_sequence_interactive)}
+# PANEL SHIFT ANIMATION (Option 43)
+# Discovered from testing: scrolling creates a panel-shift effect
+# where full panels move left-to-right with continuous color
+# This is perfect for progressive display animations!
+
+def panel_shift_animation(duration=10, num_repeats=3):
+    """Create panel-shift animation effect using discovered scrolling behavior.
+    
+    The hardware creates a continuous left-to-right panel animation
+    by shifting the data bits through the shift registers. This creates
+    an attractive scrolling effect with colored panels.
+    
+    Args:
+        duration: Total display duration in seconds
+        num_repeats: Number of complete animation cycles
+    """
+    hard_reset()
+    
+    print(f"\n{'='*70}")
+    print("PANEL SHIFT ANIMATION - Hardware scrolling effect")
+    print(f"{'='*70}")
+    print("Creating colored panels that scroll left-to-right continuously...")
+    print("This uses the discovered panel-shift animation effect!\n")
+    
+    # Create repeating pattern of colored sections
+    # Using all bits set [1,1,1,1] to get max red on Panel 4
+    # This will scroll and create visual animation
+    
+    # Pattern 1: Solid red (all bits) followed by blank
+    pattern_red_scroll = [1, 1, 1, 1] * 8 + [0, 0, 0, 0] * 8  # 64 bits
+    
+    # Pattern 2: Alternating red-blank for striped effect
+    pattern_striped = ([1, 1, 1, 1] * 2 + [0, 0, 0, 0] * 2) * 4  # 64 bits
+    
+    # Pattern 3: Red wave effect
+    pattern_wave = [1, 1, 1, 1] * 4 + [0, 0, 0, 0] * 4 + [1, 1, 1, 1] * 4 + [0, 0, 0, 0] * 4
+    
+    patterns = [
+        ("Solid Red Scroll", pattern_red_scroll, 0.08),
+        ("Striped Animation", pattern_striped, 0.06),
+        ("Wave Pattern", pattern_wave, 0.08),
+    ]
+    
+    total_start = time.time()
+    
+    try:
+        for rep in range(num_repeats):
+            print(f"\n--- Repeat {rep+1}/{num_repeats} ---")
+            
+            for pattern_name, pattern_bits, scroll_speed in patterns:
+                print(f"Playing: {pattern_name}...")
+                
+                # Calculate how many scroll steps fit in remaining time
+                pattern_start = time.time()
+                scroll_step = 0
+                
+                while time.time() - total_start < duration and time.time() - pattern_start < 2.5:
+                    # Rotate pattern for scrolling effect
+                    rotated = pattern_bits[scroll_step % 64:] + pattern_bits[:scroll_step % 64]
+                    
+                    # Send to all rows simultaneously
+                    GPIO.output(STB, GPIO.LOW)
+                    for b in rotated:
+                        GPIO.output(DATA, GPIO.HIGH if b else GPIO.LOW)
+                        GPIO.output(CLK, GPIO.HIGH)
+                        time.sleep(0.0001)
+                        GPIO.output(CLK, GPIO.LOW)
+                        time.sleep(0.0001)
+                    GPIO.output(STB, GPIO.HIGH)
+                    
+                    # Keep output on for multiplexed display
+                    GPIO.output(OE, GPIO.HIGH)
+                    
+                    # Multiplex through all rows
+                    for row in range(8):
+                        set_row(row)
+                        time.sleep(0.002)
+                    
+                    scroll_step += 1
+                    time.sleep(scroll_speed)
+                
+                if time.time() - total_start >= duration:
+                    break
+    finally:
+        GPIO.output(OE, GPIO.LOW)
+    
+    print(f"\n{'='*70}")
+    print("Animation complete!")
+    print("This panel-shift effect creates smooth left-to-right motion")
+    print("with continuous colored panels - perfect for progressive display!")
+    print(f"{'='*70}")
+
+
+def panel_shift_animation_interactive():
+    """Interactive panel shift animation."""
+    duration_str = input("Display duration in seconds [10]: ").strip()
+    duration = float(duration_str) if duration_str else 10.0
+    
+    repeats_str = input("Number of animation cycles [3]: ").strip()
+    num_repeats = int(repeats_str) if repeats_str else 3
+    
+    panel_shift_animation(duration, num_repeats)
+
+
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive), "34": ("bitmap character: 8-pixel per-row bitmaps (TRUE character shapes)", bitmap_character_interactive), "35": ("pixel mapping: discover bit-to-pixel layout (DIAGNOSTIC)", pixel_mapping_interactive), "35b": ("simple pixel mapping: test 4 bits individually (SIMPLER)", simple_pixel_mapping_interactive), "36": ("CORRECTED bitmap character: using Bit 3 as ENABLE", corrected_bitmap_character_interactive), "37": ("panel mapping: discover bit-to-panel layout", panel_mapping_interactive), "38": ("active bits pattern mapping: test 16 patterns on bits 56-63", pattern_to_bit_mapping_interactive), "39": ("simple character display: readable I/L/T/H/O/U", simple_character_interactive), "40": ("FAST-REFRESH character: persistence of vision (~15ms per row)", simple_character_fast_interactive), "41": ("refresh rate test: find minimum dwell time (2/3/5/10/20ms)", test_refresh_rate_interactive), "42": ("animated sequences: use hardware row-scan for creative animations", animated_sequence_interactive), "43": ("panel shift animation: colored panels scrolling left-to-right", panel_shift_animation_interactive)}
 
 try:
     while True:

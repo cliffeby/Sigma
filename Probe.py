@@ -3114,13 +3114,13 @@ def panel_shift_animation(duration=10, num_repeats=3):
     test_rows = list(range(7))  # Rows 0-6 ONLY (not row 7!)
     
     # Pattern for smooth scrolling animation
-    # Keep most columns lit, with only a small dark section that moves across
-    # This creates a visual "moving stripe" or "wave" effect as the pattern rotates
-    # [1]*62 + [0]*2 means: 62 lit columns, 2 dark columns (the moving marker)
-    pattern = [1] * 62 + [0] * 2  # 64 bits: mostly lit with small dark section
+    # Use a simple repeating pattern that scrolls smoothly
+    # Create a pattern that repeats every 16 columns (each column is 4 bits)
+    # This way rotation by column units creates smooth motion
+    pattern = [1, 1, 1, 1] * 16  # 64 bits: all columns lit (solid display)
     
     total_start = time.time()
-    scroll_speed = 0.06  # Smooth scrolling speed
+    scroll_speed = 0.08  # Smooth scrolling speed
     
     try:
         for rep in range(num_repeats):
@@ -3129,13 +3129,16 @@ def panel_shift_animation(duration=10, num_repeats=3):
             
             print(f"Animation cycle {rep+1}/{num_repeats}...")
             
-            # Scroll through 64 positions (full shift register rotation)
-            for scroll_pos in range(64):
+            # Scroll through 16 column positions (64 bits / 4 bits per column = 16 columns)
+            # Rotate by 4 bits at a time (1 full column) instead of 1 bit at a time
+            for column_pos in range(16):
                 if time.time() - total_start >= duration:
                     break
                 
-                # Rotate pattern for scrolling effect
-                rotated = pattern[scroll_pos:] + pattern[:scroll_pos]
+                # Rotate pattern by 4-bit chunks (full columns)
+                # This creates column-by-column scrolling instead of bit-by-bit flicker
+                rotate_amount = column_pos * 4  # 4 bits per column
+                rotated = pattern[rotate_amount:] + pattern[:rotate_amount]
                 
                 # Send pattern to shift registers ONCE at this scroll position
                 GPIO.output(STB, GPIO.LOW)

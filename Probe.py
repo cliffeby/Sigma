@@ -3114,10 +3114,11 @@ def panel_shift_animation(duration=10, num_repeats=3):
     test_rows = list(range(7))  # Rows 0-6 ONLY (not row 7!)
     
     # Pattern for smooth scrolling animation
-    # Create a repeating pattern: 3 lit columns, 1 dark column
+    # Create a repeating pattern: 3 lit columns (all-red), 1 dark column
+    # Each column is 4 bits for RGBY: [1,1,1,1] = red, [0,0,0,0] = dark
     # This repeats throughout the 64 bits so there's no huge blank zone
     # When rotated by 4 bits, the dark column shifts position smoothly
-    pattern = [1,1,1,0] * 16  # Repeats: 3 lit, 1 dark, 3 lit, 1 dark, etc. (64 bits total)
+    pattern = ([1,1,1,1] * 3 + [0,0,0,0]) * 4  # 16 bits (4 columns) * 4 repeats = 64 bits
     
     total_start = time.time()
     scroll_speed = 0.08  # Smooth scrolling speed

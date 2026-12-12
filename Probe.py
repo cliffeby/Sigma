@@ -1660,6 +1660,106 @@ def test_single_pixel_patterns():
             print(f"  - {pattern}")
 
 
+# ENCODING DISCOVERY (from option 32 exhaustive test):
+# Bit 0 is ENABLE bit (0=off, 1=on)
+# Patterns 0-7 all blank (bit 0 = 0)
+# Patterns 8-15 all produce output (bit 0 = 1)
+# Remaining bits control color/pixel layout
+
+PATTERN_ENCODING = {
+    0:  ([0,0,0,0], "BLANK"),
+    1:  ([0,0,0,0], "BLANK"),
+    2:  ([0,0,0,0], "BLANK"),
+    3:  ([0,0,0,0], "BLANK"),
+    4:  ([0,0,0,0], "BLANK"),
+    5:  ([0,0,0,0], "BLANK"),
+    6:  ([0,0,0,0], "BLANK"),
+    7:  ([0,0,0,0], "BLANK"),
+    8:  ([1,0,0,0], "RED/BLANK alternating + yellow/green mix"),
+    9:  ([1,0,0,1], "RED/GREEN alternating + yellow/blank"),
+    10: ([0,1,0,1], "RED (panels 1-3) + YELLOW (panel 4) + GREEN (rest)"),
+    11: ([1,1,0,1], "RED/YELLOW mix across panels"),
+    12: ([0,0,1,1], "YELLOW/BLANK + yellow/green"),
+    13: ([1,0,1,1], "YELLOW/GREEN + red/blank"),
+    14: ([0,1,1,1], "YELLOW/RED alternating + ALL YELLOW"),
+    15: ([1,1,1,1], "ALL YELLOW/RED alternating"),
+}
+
+PREDEFINED_PATTERN_CHARS = {
+    'I': [0, 10, 10, 10, 10, 10, 10, 0],  # Vertical bar using pattern 10
+    'L': [10, 10, 10, 10, 10, 10, 15, 15],  # L-shape
+    'T': [15, 15, 15, 10, 10, 10, 10, 10],  # T-shape
+    'H': [10, 10, 15, 10, 10, 10, 10, 10],  # H with bar in middle
+    'O': [15, 10, 10, 10, 10, 10, 10, 15],  # O-shape (top and bottom)
+    'U': [10, 10, 10, 10, 10, 10, 15, 15],  # U-shape
+}
+
+
+def display_pattern_based_character(char='I', duration=5):
+    """Display character using per-row pattern variation.
+    
+    Each row gets a specific 4-bit pattern (8-15 for visible, 0-7 for blank).
+    This creates readable character shapes with varied colors per row.
+    
+    Args:
+        char: Character key from PREDEFINED_PATTERN_CHARS
+        duration: Display duration in seconds
+    """
+    hard_reset()
+    
+    char = char.upper()
+    if char not in PREDEFINED_PATTERN_CHARS:
+        print(f"Character '{char}' not in PREDEFINED_PATTERN_CHARS.")
+        print(f"Available: {', '.join(PREDEFINED_PATTERN_CHARS.keys())}")
+        return
+    
+    row_patterns = PREDEFINED_PATTERN_CHARS[char]
+    
+    print(f"\n{'='*70}")
+    print(f"Pattern-Based Character: '{char}'")
+    print(f"{'='*70}")
+    print(f"Row patterns (by pattern number): {row_patterns}")
+    print(f"Display duration: {duration} seconds\n")
+    
+    for row_idx, pattern_num in enumerate(row_patterns):
+        pattern_bits, description = PATTERN_ENCODING[pattern_num]
+        print(f"Row {row_idx}: Pattern {pattern_num} {pattern_bits} - {description}")
+    
+    print()
+    
+    start_time = time.time()
+    
+    while time.time() - start_time < duration:
+        # Cycle through each row with its specific pattern
+        for row_idx, pattern_num in enumerate(row_patterns):
+            pattern_bits, _ = PATTERN_ENCODING[pattern_num]
+            pattern = pattern_bits * 16  # Repeat to fill 64-bit register
+            
+            send_clean(pattern)
+            GPIO.output(OE, GPIO.HIGH)
+            
+            set_row(row_idx)
+            time.sleep(0.05)  # 50ms per row
+            
+            GPIO.output(OE, GPIO.LOW)
+    
+    print(f"Display complete!")
+
+
+def pattern_based_character_interactive():
+    """Interactive pattern-based character display."""
+    print(f"\nAvailable characters: {', '.join(PREDEFINED_PATTERN_CHARS.keys())}")
+    char = input("Enter a character (default 'I'): ").strip()
+    if not char:
+        char = 'I'
+    char = char[0].upper()
+    
+    duration_str = input("Display duration in seconds [5]: ").strip()
+    duration = float(duration_str) if duration_str else 5.0
+    
+    display_pattern_based_character(char, duration)
+
+
 def test_working_pattern_details():
     """Detailed analysis of the 6 working patterns found."""
     hard_reset()
@@ -2037,7 +2137,7 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive)}
 
 try:
     while True:

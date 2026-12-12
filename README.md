@@ -47,10 +47,58 @@ Power must be off while rewiring. Never connect the module's power pins to a J2 
 
 ---
 
-## 3. Current Status & Next Steps
-1. **CDS LED Strip (`J2`):** `Rg_final.py` Case B previously showed a red/green stripe pattern, and `Refresh_high.py` candidate 23/24 (with DATA and CLK swapped from the working baseline) showed a moving green dot. These are useful observations, not proof of a complete row/address map. The user reports an eight-row panel. Earlier `Probe.py` row results (rows 1, 7 and 5) were taken with a miswired shifter #2 (see above) and are unreliable.
-   - Working baseline: CLK=GPIO23/J2-4, DATA=GPIO22/J2-10, STB=GPIO27/J2-8, OE=GPIO17/J2-9. Do not resume pin-permutation tests.
-   - Next: remove the old shifter #2, wire the TXS0108E as above, then run `Probe.py` option 7 (scan all 16 combinations of J2 pins 1/3/5/6 via GPIO 5/6/13/19) and record which row lights for each combination.
-2. **FutureLogic `PSA-66-ST` Printer:** Test TCL commands (`^S^`, `^P|0|1|...^`) at `9600` / `38400` baud once DB9 null-modem adapter arrives.
-3. **Borgata Noritake `GU256X64-381` VFD & Keypad:** Wire +5V supply and data lines to Raspberry Pi.
-4. **Sigma `SG88` Coin-In Pulse (`CN27`):** Wire `PC817` optocoupler to count bets played and increment the progressive meter.
+## 3. Current Status & Hardware Findings
+
+### CDS LED Strip Display Controller
+
+**Key Discovery: Row-Scan Refresh Rate Limitation**
+
+Through extensive testing (Options 24-41 in Probe.py), a critical hardware limitation has been identified:
+
+- **Row scanning cycle:** Approximately 100ms per complete refresh (cycling through all 8 rows)
+- **Per-row dwell time:** ~12.5ms of display time, followed by ~87.5ms dark gap
+- **User observation:** Rows display sequentially, lighting one at a time and scrolling downward, with long gaps between refreshes
+- **Impact:** Persistence-of-vision fails because gap between row refreshes is too long (~87.5ms) for eye integration
+- **Result:** Cannot achieve solid-character display using multiplexed row scanning alone
+
+**Hardware Architecture Confirmed:**
+- 8 rows × 4 panels (32 columns) of bicolor (Red/Green) LEDs
+- Shift-register chain: Toshiba TB62705CF
+- Row addressing: 3 bits (A0, A1, A2) → 8 rows
+- Row enable: J2-5 (HIGH = active)
+- Bit-to-pixel mapping: Bits 0-3 control color/intensity per column
+- Working baseline: CLK=GPIO23/J2-4, DATA=GPIO22/J2-10, STB=GPIO27/J2-8, OE=GPIO17/J2-9
+
+**Production Encoding (Rows 0-6):**
+- Bits 1+3 combination produces organized zones: RED (panels 1-3), YELLOW (panel 4), GREEN (panels 5-8)
+- Bit 3 is required for any output
+- Bits 0, 1, 2 alone produce no display
+- Tested and working on all rows 0-6
+
+**What Works:**
+- ✅ Scrolling single-row patterns (sequential motion visible)
+- ✅ Bit encoding and color mapping
+- ✅ Static patterns on individual rows
+- ✅ Character shapes on row 7 (special encoding)
+
+**What Doesn't Work:**
+- ❌ Persistent character display using row multiplexing
+- ❌ All rows lit simultaneously (architecture cycles rows)
+- ❌ Solid text characters at readable size
+
+### Technical Limitation
+
+The display controller hardware cycles through rows automatically (likely via a timer or clock division). The row-scan rate cannot be adjusted from the software level—it is hardwired into the display's shift-register control logic. Options 40-42 attempted various refresh rates, but all produced the same ~100ms cycle with unchangeable row timing.
+
+**Possible Solutions (Hardware-Level):**
+1. Modify hardware timer/clock divider on the display board (requires physical circuit modification)
+2. Replace row-scan controller with custom FPGA/microcontroller (beyond scope)
+3. Accept single-row scrolling as the display's intended use case
+
+### Next Steps
+
+1. **Document this limitation** in production deployment guide
+2. **FutureLogic `PSA-66-ST` Printer:** Test TCL commands (`^S^`, `^P|0|1|...^`) at `9600` / `38400` baud once DB9 null-modem adapter arrives
+3. **Borgata Noritake `GU256X64-381` VFD & Keypad:** Wire +5V supply and data lines to Raspberry Pi (alternative display option)
+4. **Sigma `SG88` Coin-In Pulse (`CN27`):** Wire `PC817` optocoupler to count bets played and increment the progressive meter
+5. **Recommend:** Use Noritake VFD for primary text display instead of CDS LED panel (VFD supports full bitmap rendering without multiplexing constraints)

@@ -3130,9 +3130,9 @@ def panel_shift_animation(duration=10, num_repeats=3):
             
             print(f"Animation cycle {rep+1}/{num_repeats}...")
             
-            # Scroll through 16 column positions (64 bits / 4 bits per column = 16 columns)
+            # Scroll through 64 column positions (4 complete cycles before repeating)
             # Rotate by 4 bits at a time (1 full column) instead of 1 bit at a time
-            for column_pos in range(16):
+            for column_pos in range(64):
                 if time.time() - total_start >= duration:
                     break
                 

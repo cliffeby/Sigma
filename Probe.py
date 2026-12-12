@@ -2441,6 +2441,94 @@ def simple_character_interactive():
     display_simple_character(char, duration)
 
 
+# FAST-REFRESH CHARACTER DISPLAY (Option 40)
+# Uses persistence of vision: cycle rows FAST (10-20ms per row)
+# so all rows appear lit simultaneously instead of scrolling
+
+def display_simple_character_fast(char='I', duration=5, row_dwell_ms=10):
+    """Display simple character with fast row cycling for persistence of vision.
+    
+    By cycling rows very quickly (10-20ms per row), all rows appear
+    simultaneously lit due to human eye persistence of vision (~50-100ms).
+    
+    Args:
+        char: Character key from SIMPLE_CHARS
+        duration: Display duration in seconds
+        row_dwell_ms: Time to display each row (milliseconds)
+    """
+    hard_reset()
+    
+    char = char.upper()
+    if char not in SIMPLE_CHARS:
+        print(f"Character '{char}' not in SIMPLE_CHARS.")
+        print(f"Available: {', '.join(SIMPLE_CHARS.keys())}")
+        return
+    
+    patterns = SIMPLE_CHARS[char]
+    row_dwell_sec = row_dwell_ms / 1000.0
+    
+    print(f"\n{'='*70}")
+    print(f"Fast-Refresh Character: '{char}'")
+    print(f"{'='*70}")
+    print(f"Display duration: {duration} seconds")
+    print(f"Row dwell time: {row_dwell_ms}ms per row")
+    print(f"Refresh rate: {1000/(row_dwell_ms*8):.1f} Hz (8 rows)\n")
+    
+    pattern_names = {
+        1: "2 red pixels",
+        3: "2 yellow pixels",
+        5: "4 red pixels",
+        7: "4 alternating red/yellow",
+        9: "4 alternating red/green",
+        11: "4 alternating yellow/green",
+        13: "4 alternating red/yellow",
+        15: "4 yellow pixels",
+    }
+    
+    for row_idx, pattern_num in enumerate(patterns):
+        desc = pattern_names.get(pattern_num, f"pattern {pattern_num}")
+        print(f"Row {row_idx}: Pattern {pattern_num} ({desc})")
+    
+    print(f"\nCharacter should appear as a persistent shape (not scrolling)!\n")
+    
+    start_time = time.time()
+    cycle_count = 0
+    
+    while time.time() - start_time < duration:
+        # Rapidly cycle through all rows
+        for row_idx, pattern_num in enumerate(patterns):
+            full_pattern = [0] * 56 + pattern_num_to_bits(pattern_num) + pattern_num_to_bits(pattern_num)
+            
+            send_clean(full_pattern)
+            GPIO.output(OE, GPIO.HIGH)
+            
+            set_row(row_idx)
+            time.sleep(row_dwell_sec)
+            
+            GPIO.output(OE, GPIO.LOW)
+        
+        cycle_count += 1
+    
+    print(f"Display complete! ({cycle_count} complete cycles)")
+
+
+def simple_character_fast_interactive():
+    """Interactive fast-refresh character display."""
+    print(f"\nAvailable characters: {', '.join(SIMPLE_CHARS.keys())}")
+    char = input("Enter a character (default 'I'): ").strip()
+    if not char:
+        char = 'I'
+    char = char[0].upper()
+    
+    duration_str = input("Display duration in seconds [10]: ").strip()
+    duration = float(duration_str) if duration_str else 10.0
+    
+    dwell_str = input("Row dwell time in ms [15]: ").strip()
+    row_dwell_ms = int(dwell_str) if dwell_str else 15
+    
+    display_simple_character_fast(char, duration, row_dwell_ms)
+
+
 def test_working_pattern_details():
     print("- Which columns have pixels lit? (0-7)")
     print("- What colors? (red, green, blue, magenta, cyan, yellow, white, etc.)")
@@ -2811,7 +2899,7 @@ def text_display_interactive():
     scroll_text(text, scroll_speed, bit_to_use=1)
 
 
-MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive), "34": ("bitmap character: 8-pixel per-row bitmaps (TRUE character shapes)", bitmap_character_interactive), "35": ("pixel mapping: discover bit-to-pixel layout (DIAGNOSTIC)", pixel_mapping_interactive), "35b": ("simple pixel mapping: test 4 bits individually (SIMPLER)", simple_pixel_mapping_interactive), "36": ("CORRECTED bitmap character: using Bit 3 as ENABLE", corrected_bitmap_character_interactive), "37": ("panel mapping: discover bit-to-panel layout", panel_mapping_interactive), "38": ("active bits pattern mapping: test 16 patterns on bits 56-63", pattern_to_bit_mapping_interactive), "39": ("simple character display: readable I/L/T/H/O/U", simple_character_interactive)}
+MENU = {"1": ("bit walk", bitwalk), "2": ("chain length", chain), "3": ("row scan", rowscan), "4": ("clear", clear), "5": ("pulse A0/A1 as row clock", pulse), "6": ("steady A0/A1 for multimeter", meter_check), "7": ("scan all 16 combos of J2 1/3/5/6", scan16), "8": ("fill: L ones after a clean flush", fill), "9": ("DATA level vs clocked contents", levelprobe), "10": ("reassign CLK/DATA/STB/OE roles", roles), "11": ("try all 24 CLK/DATA/STB/OE assignments", permscan), "12": ("hold each control pin LOW/HIGH, note effect", pinprobe), "13": ("static pin states with baseline for meter work", pinstate), "14": ("inverted CLK test (J2-8 CLK, J2-4 DATA, J2-9 LATCH, J2-10 enable)", invtest), "15": ("what gates SIN: row pins vs J2-4", sinprobe), "15b": ("diagnostic: does CLK/STB/OE affect SIN?", sincheck), "16": ("slow CLK pulses with meter on SIN/SOUT (at multiple rows)", slowclk), "17": ("map chain architecture: patterns → columns → colors", mapchain), "18": ("color decoder: test bit combinations → colors", color_decoder), "19": ("pattern verifier: verify encoding rules with known patterns", pattern_verifier), "20": ("production test: real data patterns with verified encoding", production_test), "21": ("row consistency check: test key patterns on all rows", row_consistency_check), "22": ("row 7 character test: draw/scroll letters on row 7", row7_character_test), "23": ("production row color decoder: 15-bit test on Row 0", production_row_color_decoder), "24": ("production scroll test: validate rows 2-6 with scrolling", production_scroll_test), "25": ("production text display: scroll text on rows 2-6", production_text_display), "26": ("text display: scroll custom text (interactive)", text_display_interactive), "26b": ("DEBUG: test known working pattern", test_known_working_pattern), "26c": ("DEBUG: H pattern vs working pattern", test_h_pattern_vs_working), "26d": ("DEBUG: row 7 isolation test", test_row7_isolation), "27": ("static character: display single letter permanently", static_character_interactive), "28": ("row-based character: use row selection to display letters", row_based_character_interactive), "29": ("row animations: scanner, pulse, blink, solid_bar", row_animation_interactive), "30": ("single pixel test: try various sparse patterns", test_single_pixel_interactive), "31": ("pattern details: analyze 6 working patterns in detail", test_working_patterns_interactive), "32": ("exhaustive 16-bit test: map all 4-bit combinations", test_all_16_bit_interactive), "33": ("pattern-based character: per-row custom patterns", pattern_based_character_interactive), "34": ("bitmap character: 8-pixel per-row bitmaps (TRUE character shapes)", bitmap_character_interactive), "35": ("pixel mapping: discover bit-to-pixel layout (DIAGNOSTIC)", pixel_mapping_interactive), "35b": ("simple pixel mapping: test 4 bits individually (SIMPLER)", simple_pixel_mapping_interactive), "36": ("CORRECTED bitmap character: using Bit 3 as ENABLE", corrected_bitmap_character_interactive), "37": ("panel mapping: discover bit-to-panel layout", panel_mapping_interactive), "38": ("active bits pattern mapping: test 16 patterns on bits 56-63", pattern_to_bit_mapping_interactive), "39": ("simple character display: readable I/L/T/H/O/U", simple_character_interactive), "40": ("FAST-REFRESH character: persistence of vision (~15ms per row)", simple_character_fast_interactive)}
 
 try:
     while True:
